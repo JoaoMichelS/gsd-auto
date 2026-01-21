@@ -3,13 +3,13 @@
 **Last Updated:** 2026-01-21
 **Current Milestone:** v1
 **Current Phase:** Phase 2 - Core Reliability
-**Status:** In Progress (Plan 02-02 complete)
+**Status:** In Progress (Plans 02-01, 02-02 complete)
 
 ## Progress Overview
 
 ```
 Phase 1: Foundation & Configuration     [███████████] 3/3 plans complete - PHASE COMPLETE
-Phase 2: Core Reliability               [███░░░░░░░░] 1/3 plans complete - IN PROGRESS
+Phase 2: Core Reliability               [███████░░░░] 2/3 plans complete - IN PROGRESS
 Phase 3: JS GSD Integration             [           ] Not Started
 Phase 4: Claude Code CLI Integration    [           ] Not Started
 Phase 5: Task Routing & Orchestration   [           ] Not Started
@@ -23,13 +23,13 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
 | Category | Total | Complete | Remaining |
 |----------|-------|----------|-----------|
 | Foundation | 3 | 3 | 0 |
-| Reliability | 4 | 1 | 3 |
+| Reliability | 4 | 2 | 2 |
 | JS GSD Integration | 3 | 0 | 3 |
 | Multi-LLM Integration | 4 | 0 | 4 |
 | Agent Coordination | 7 | 0 | 7 |
 | Safety | 2 | 0 | 2 |
 | Observability | 1 | 0 | 1 |
-| **Total** | **24** | **4** | **20** |
+| **Total** | **24** | **5** | **19** |
 
 ## Accumulated Decisions
 
@@ -43,6 +43,8 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
 | Default correlation_id to empty string | 01-02 | Safe JSON serialization without null checks |
 | Install pip via get-pip.py bootstrap | 01-03 | Environment lacked pip; enables full test execution |
 | Create README.md for hatchling | 01-03 | Required by build system; enables package installation |
+| Use random.uniform(0, jitter) for jitter | 02-01 | Configurable jitter range for exponential backoff |
+| on_retry callback receives 1-indexed attempt | 02-01 | Human-friendly logging (attempt 1, 2, 3 instead of 0, 1, 2) |
 | Permanent patterns checked first | 02-02 | Fail fast safer than over-retry for auth errors |
 | Unknown errors default to TransientError | 02-02 | Retry is safer than giving up |
 | Hardcoded retry_after hints (60s/30s) | 02-02 | Reasonable defaults without parsing headers |
@@ -68,12 +70,15 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
 - **Status:** In Progress
 - **Requirements:** RELY-01, RELY-02, RELY-03, RELY-04
 - **Plans:**
-  - [ ] 02-01: Health monitoring (NOT STARTED)
+  - [x] 02-01: Retry decorator with exponential backoff (COMPLETE)
+    - SUMMARY: `.planning/phases/02-reliability/02-01-SUMMARY.md`
+    - Commits: fb2f88d, 5e2d24a
+    - Tests: 28 passing for retry decorator
   - [x] 02-02: Error classifier (COMPLETE)
     - SUMMARY: `.planning/phases/02-reliability/02-02-SUMMARY.md`
     - Commits: 2edd047, 0d3e255
     - Tests: 32 passing for error classification
-  - [ ] 02-03: Retry decorator (NOT STARTED)
+  - [ ] 02-03: Health monitoring (NOT STARTED)
 
 ### Phase 3: JS GSD Integration
 - **Status:** Not Started
@@ -123,19 +128,19 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
 | phases/01-foundation/01-01-SUMMARY.md | Plan 01-01 summary | Complete |
 | phases/01-foundation/01-02-SUMMARY.md | Plan 01-02 summary | Complete |
 | phases/01-foundation/01-03-SUMMARY.md | Plan 01-03 summary | Complete |
+| phases/02-reliability/02-01-SUMMARY.md | Plan 02-01 summary | Complete |
 | phases/02-reliability/02-02-SUMMARY.md | Plan 02-02 summary | Complete |
 
 ## Session Continuity
 
-**Last session:** 2026-01-21T03:12:16Z
-**Stopped at:** Completed 02-02-PLAN.md
+**Last session:** 2026-01-21T03:12:24Z
+**Stopped at:** Completed 02-01-PLAN.md and 02-02-PLAN.md
 **Resume file:** None
 
 ## Next Action
 
 Continue Phase 2 (Core Reliability):
-- 02-01: Health monitoring
-- 02-03: Retry decorator with exponential backoff
+- 02-03: Health monitoring
 
 ---
-*State updated: 2026-01-21 after 02-02 completion*
+*State updated: 2026-01-21 after 02-01 and 02-02 completion*
