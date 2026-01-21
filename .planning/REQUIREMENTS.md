@@ -1,0 +1,129 @@
+# Requirements: Auto-GSD
+
+**Defined:** 2026-01-20
+**Core Value:** Autonomous execution with quality gates — run unattended through entire phases, only interrupting humans when genuinely stuck.
+
+## v1 Requirements
+
+Requirements for initial release. Each maps to roadmap phases.
+
+### Foundation
+
+- [ ] **FOUND-01**: System loads configuration from environment variables and config files
+- [ ] **FOUND-02**: All operations produce structured JSON logs with correlation IDs
+- [ ] **FOUND-03**: All external calls have configurable timeouts with sensible defaults
+
+### Reliability
+
+- [ ] **RELY-01**: Failed LLM API calls retry with exponential backoff and jitter
+- [ ] **RELY-02**: System classifies errors as transient (retry) or permanent (fail fast)
+- [ ] **RELY-03**: Agent state persists to files and survives process restarts
+- [ ] **RELY-04**: System checkpoints at key state transitions and can rollback on failure
+
+### Agent Coordination
+
+- [ ] **COORD-01**: Tasks queue in FIFO order with basic priority support (HIGH/NORMAL/LOW)
+- [ ] **COORD-02**: System escalates to human after N consecutive failures on same task
+- [ ] **COORD-03**: Each agent handoff includes input/output validation gates
+- [ ] **COORD-04**: QA Agent feedback loops back to Coder Agent for automated fixes
+- [ ] **COORD-05**: Task Router (Haiku) classifies tasks and routes to appropriate agent
+- [ ] **COORD-06**: Orchestrator manages agent lifecycle and coordinates parallel execution
+- [ ] **COORD-07**: All agent decisions, tool calls, and state changes are traced
+
+### Multi-LLM Integration
+
+- [ ] **LLM-01**: System integrates Anthropic SDK for Claude (Haiku, Sonnet, Opus)
+- [ ] **LLM-02**: System integrates Google GenAI SDK for Gemini
+- [ ] **LLM-03**: Design Agent (Gemini) produces design_specs.md for UI/UX tasks
+- [ ] **LLM-04**: Coder Agent reads and follows design_specs.md when implementing
+
+### JS GSD Integration
+
+- [ ] **GSD-01**: Python orchestrator communicates with Node.js GSD via subprocess
+- [ ] **GSD-02**: Commands pass as JSON messages over stdin/stdout with newline delimiter
+- [ ] **GSD-03**: Orchestrator can execute GSD tasks and capture success/failure results
+
+### Safety
+
+- [ ] **SAFE-01**: All test execution runs in Docker containers, never on host
+- [ ] **SAFE-02**: Containers have memory, CPU, and execution time limits
+
+### Observability
+
+- [ ] **OBS-01**: System tracks and logs latency, error rates, and token usage per agent
+
+## v2 Requirements
+
+Deferred to future release. Tracked but not in current roadmap.
+
+### Reliability
+
+- **RELY-05**: Token budget management with per-task limits and alerts
+
+### Safety
+
+- **SAFE-03**: Resource limits enforcement (stricter memory/CPU quotas)
+- **SAFE-04**: Network isolation for containers
+- **SAFE-05**: Security hardening (gVisor, CVE prevention)
+
+### Observability
+
+- **OBS-02**: Cost tracking with per-task and total attribution
+- **OBS-03**: Visual monitoring dashboards
+
+## Out of Scope
+
+Explicitly excluded. Documented to prevent scope creep.
+
+| Feature | Reason |
+|---------|--------|
+| Vector DB for context | File-based is sufficient for v1, adds massive complexity |
+| Agent memory/learning | Non-deterministic behavior, hard to debug |
+| Agent-to-agent chat | Token waste, structured handoffs are more reliable |
+| Dynamic agent spawning | Complexity explosion, fixed agent roster is sufficient |
+| Self-healing agents | Infinite recursion risk, human escalation is safer |
+| OpenAI integration | Constraint: Anthropic + Google only for v1 |
+| Cloud deployment | Runs locally for v1 |
+| Web UI | CLI-first approach |
+| Semantic caching | Cost optimization deferred to v2+ |
+| Progressive autonomy | Risk-based oversight deferred to v2+ |
+
+## Traceability
+
+Which phases cover which requirements. Updated by create-roadmap.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| FOUND-01 | TBD | Pending |
+| FOUND-02 | TBD | Pending |
+| FOUND-03 | TBD | Pending |
+| RELY-01 | TBD | Pending |
+| RELY-02 | TBD | Pending |
+| RELY-03 | TBD | Pending |
+| RELY-04 | TBD | Pending |
+| COORD-01 | TBD | Pending |
+| COORD-02 | TBD | Pending |
+| COORD-03 | TBD | Pending |
+| COORD-04 | TBD | Pending |
+| COORD-05 | TBD | Pending |
+| COORD-06 | TBD | Pending |
+| COORD-07 | TBD | Pending |
+| LLM-01 | TBD | Pending |
+| LLM-02 | TBD | Pending |
+| LLM-03 | TBD | Pending |
+| LLM-04 | TBD | Pending |
+| GSD-01 | TBD | Pending |
+| GSD-02 | TBD | Pending |
+| GSD-03 | TBD | Pending |
+| SAFE-01 | TBD | Pending |
+| SAFE-02 | TBD | Pending |
+| OBS-01 | TBD | Pending |
+
+**Coverage:**
+- v1 requirements: 24 total
+- Mapped to phases: 0 (TBD by create-roadmap)
+- Unmapped: 24
+
+---
+*Requirements defined: 2026-01-20*
+*Last updated: 2026-01-20 after initial definition*
