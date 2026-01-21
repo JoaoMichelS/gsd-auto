@@ -55,6 +55,7 @@ A Python orchestration layer that wraps the existing JS-based GSD (Get Shit Done
 - **Language**: Python for orchestration layer — user preference and broader ecosystem for AI/ML tooling
 - **JS GSD dependency**: Must wrap existing system, not replace it — preserves battle-tested workflow
 - **LLM providers**: Anthropic (Claude) and Google (Gemini) — no OpenAI for v1
+- **LLM access**: CLI tools only (Claude Code, Gemini CLI) — user has subscriptions, avoids API credit costs
 - **Sandboxing**: Docker required for test execution — safety requirement, non-negotiable
 
 ## Key Decisions
@@ -62,12 +63,12 @@ A Python orchestration layer that wraps the existing JS-based GSD (Get Shit Done
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
 | Wrap JS GSD rather than rewrite | Preserves existing multi-agent workflow, faster to v1 | — Pending |
-| Claude Haiku for orchestrator routing | Fast and cheap for classification tasks | — Pending |
-| Gemini for Design Agent | Long context + visual reasoning capabilities | — Pending |
-| Claude (Opus/Sonnet) for Coder + QA | Strong code generation, consistent tooling | — Pending |
+| CLI over SDK for LLM access | User has Claude Code + Gemini CLI subscriptions, avoids API credit costs | — Pending |
+| Claude Code CLI for task routing + QA | Spawn subprocess, leverage existing subscription | — Pending |
+| Gemini CLI for Design Agent | Spawn subprocess for visual reasoning, uses existing subscription | — Pending |
 | File-based context sharing | Simpler than vector DB, easier to debug, sufficient for v1 | — Pending |
 | Docker sandboxing required for v1 | Test execution safety, prevents destructive code | — Pending |
 | Human escalation after N failures | Autonomous but not infinite loops | — Pending |
 
 ---
-*Last updated: 2026-01-20 after initialization*
+*Last updated: 2026-01-20 after CLI over SDK decision*

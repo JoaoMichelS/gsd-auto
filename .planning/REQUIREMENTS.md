@@ -32,9 +32,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Multi-LLM Integration
 
-- [ ] **LLM-01**: System integrates Anthropic SDK for Claude (Haiku, Sonnet, Opus)
-- [ ] **LLM-02**: System integrates Google GenAI SDK for Gemini
-- [ ] **LLM-03**: Design Agent (Gemini) produces design_specs.md for UI/UX tasks
+- [ ] **LLM-01**: System spawns Claude Code CLI subprocess for task routing and QA
+- [ ] **LLM-02**: System spawns Gemini CLI subprocess for design reasoning
+- [ ] **LLM-03**: Design Agent (Gemini CLI) produces design_specs.md for UI/UX tasks
 - [ ] **LLM-04**: Coder Agent reads and follows design_specs.md when implementing
 
 ### JS GSD Integration
@@ -94,35 +94,35 @@ Which phases cover which requirements. Updated by create-roadmap.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| FOUND-01 | TBD | Pending |
-| FOUND-02 | TBD | Pending |
-| FOUND-03 | TBD | Pending |
-| RELY-01 | TBD | Pending |
-| RELY-02 | TBD | Pending |
-| RELY-03 | TBD | Pending |
-| RELY-04 | TBD | Pending |
-| COORD-01 | TBD | Pending |
-| COORD-02 | TBD | Pending |
-| COORD-03 | TBD | Pending |
-| COORD-04 | TBD | Pending |
-| COORD-05 | TBD | Pending |
-| COORD-06 | TBD | Pending |
-| COORD-07 | TBD | Pending |
-| LLM-01 | TBD | Pending |
-| LLM-02 | TBD | Pending |
-| LLM-03 | TBD | Pending |
-| LLM-04 | TBD | Pending |
-| GSD-01 | TBD | Pending |
-| GSD-02 | TBD | Pending |
-| GSD-03 | TBD | Pending |
-| SAFE-01 | TBD | Pending |
-| SAFE-02 | TBD | Pending |
-| OBS-01 | TBD | Pending |
+| FOUND-01 | Phase 1 | Pending |
+| FOUND-02 | Phase 1 | Pending |
+| FOUND-03 | Phase 1 | Pending |
+| RELY-01 | Phase 2 | Pending |
+| RELY-02 | Phase 2 | Pending |
+| RELY-03 | Phase 2 | Pending |
+| RELY-04 | Phase 2 | Pending |
+| GSD-01 | Phase 3 | Pending |
+| GSD-02 | Phase 3 | Pending |
+| GSD-03 | Phase 3 | Pending |
+| LLM-01 | Phase 4 | Pending |
+| COORD-01 | Phase 5 | Pending |
+| COORD-05 | Phase 5 | Pending |
+| COORD-06 | Phase 5 | Pending |
+| COORD-07 | Phase 5 | Pending |
+| COORD-02 | Phase 6 | Pending |
+| COORD-03 | Phase 6 | Pending |
+| COORD-04 | Phase 6 | Pending |
+| LLM-02 | Phase 7 | Pending |
+| LLM-03 | Phase 7 | Pending |
+| LLM-04 | Phase 7 | Pending |
+| SAFE-01 | Phase 8 | Pending |
+| SAFE-02 | Phase 8 | Pending |
+| OBS-01 | Phase 8 | Pending |
 
 **Coverage:**
 - v1 requirements: 24 total
-- Mapped to phases: 0 (TBD by create-roadmap)
-- Unmapped: 24
+- Mapped to phases: 24 (100%)
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-01-20*
