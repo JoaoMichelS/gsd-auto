@@ -51,6 +51,7 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
 | Atomic writes with temp file + rename | 02-03 | Prevent corruption on crash |
 | Agent ID sanitization | 02-03 | Replace special chars with _ for filesystem safety |
 | Checkpoint auto-cleanup defaults to 10 | 02-03 | Balance between history and disk usage |
+| Set logger class in get_logger() | 02-03 | Enable kwargs logging regardless of import order |
 
 ## Phase Details
 
