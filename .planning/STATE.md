@@ -2,20 +2,20 @@
 
 **Last Updated:** 2026-01-21
 **Current Milestone:** v1
-**Current Phase:** Phase 1 - Foundation & Configuration
-**Status:** Phase Complete (Plans 01-01, 01-02, 01-03 complete)
+**Current Phase:** Phase 2 - Core Reliability
+**Status:** In Progress (Plan 02-02 complete)
 
 ## Progress Overview
 
 ```
 Phase 1: Foundation & Configuration     [███████████] 3/3 plans complete - PHASE COMPLETE
-Phase 2: Core Reliability               [ ] Not Started
-Phase 3: JS GSD Integration             [ ] Not Started
-Phase 4: Claude Code CLI Integration    [ ] Not Started
-Phase 5: Task Routing & Orchestration   [ ] Not Started
-Phase 6: QA Agent & Feedback Loops      [ ] Not Started
-Phase 7: Gemini CLI & Design Agent      [ ] Not Started
-Phase 8: Docker Sandbox & Observability [ ] Not Started
+Phase 2: Core Reliability               [███░░░░░░░░] 1/3 plans complete - IN PROGRESS
+Phase 3: JS GSD Integration             [           ] Not Started
+Phase 4: Claude Code CLI Integration    [           ] Not Started
+Phase 5: Task Routing & Orchestration   [           ] Not Started
+Phase 6: QA Agent & Feedback Loops      [           ] Not Started
+Phase 7: Gemini CLI & Design Agent      [           ] Not Started
+Phase 8: Docker Sandbox & Observability [           ] Not Started
 ```
 
 ## Requirements Status
@@ -23,13 +23,13 @@ Phase 8: Docker Sandbox & Observability [ ] Not Started
 | Category | Total | Complete | Remaining |
 |----------|-------|----------|-----------|
 | Foundation | 3 | 3 | 0 |
-| Reliability | 4 | 0 | 4 |
+| Reliability | 4 | 1 | 3 |
 | JS GSD Integration | 3 | 0 | 3 |
 | Multi-LLM Integration | 4 | 0 | 4 |
 | Agent Coordination | 7 | 0 | 7 |
 | Safety | 2 | 0 | 2 |
 | Observability | 1 | 0 | 1 |
-| **Total** | **24** | **3** | **21** |
+| **Total** | **24** | **4** | **20** |
 
 ## Accumulated Decisions
 
@@ -43,6 +43,9 @@ Phase 8: Docker Sandbox & Observability [ ] Not Started
 | Default correlation_id to empty string | 01-02 | Safe JSON serialization without null checks |
 | Install pip via get-pip.py bootstrap | 01-03 | Environment lacked pip; enables full test execution |
 | Create README.md for hatchling | 01-03 | Required by build system; enables package installation |
+| Permanent patterns checked first | 02-02 | Fail fast safer than over-retry for auth errors |
+| Unknown errors default to TransientError | 02-02 | Retry is safer than giving up |
+| Hardcoded retry_after hints (60s/30s) | 02-02 | Reasonable defaults without parsing headers |
 
 ## Phase Details
 
@@ -62,9 +65,15 @@ Phase 8: Docker Sandbox & Observability [ ] Not Started
     - Tests: 32 passing, >80% coverage on config/logging/context
 
 ### Phase 2: Core Reliability
-- **Status:** Not Started
+- **Status:** In Progress
 - **Requirements:** RELY-01, RELY-02, RELY-03, RELY-04
-- **Plans:** None created
+- **Plans:**
+  - [ ] 02-01: Health monitoring (NOT STARTED)
+  - [x] 02-02: Error classifier (COMPLETE)
+    - SUMMARY: `.planning/phases/02-reliability/02-02-SUMMARY.md`
+    - Commits: 2edd047, 0d3e255
+    - Tests: 32 passing for error classification
+  - [ ] 02-03: Retry decorator (NOT STARTED)
 
 ### Phase 3: JS GSD Integration
 - **Status:** Not Started
@@ -114,22 +123,19 @@ Phase 8: Docker Sandbox & Observability [ ] Not Started
 | phases/01-foundation/01-01-SUMMARY.md | Plan 01-01 summary | Complete |
 | phases/01-foundation/01-02-SUMMARY.md | Plan 01-02 summary | Complete |
 | phases/01-foundation/01-03-SUMMARY.md | Plan 01-03 summary | Complete |
+| phases/02-reliability/02-02-SUMMARY.md | Plan 02-02 summary | Complete |
 
 ## Session Continuity
 
-**Last session:** 2026-01-21T02:53:17Z
-**Stopped at:** Completed 01-03-PLAN.md (Phase 1 complete)
+**Last session:** 2026-01-21T03:12:16Z
+**Stopped at:** Completed 02-02-PLAN.md
 **Resume file:** None
 
 ## Next Action
 
-Phase 1 (Foundation) is complete. Ready for Phase 2 (Core Reliability) planning.
-
-Run `/gsd:plan-phase 2` to create plans for:
-- RELY-01: Health monitoring
-- RELY-02: Retry with exponential backoff
-- RELY-03: Error classification
-- RELY-04: Graceful degradation
+Continue Phase 2 (Core Reliability):
+- 02-01: Health monitoring
+- 02-03: Retry decorator with exponential backoff
 
 ---
-*State updated: 2026-01-21 after 01-03 completion*
+*State updated: 2026-01-21 after 02-02 completion*
