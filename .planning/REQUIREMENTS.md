@@ -9,9 +9,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Foundation
 
-- [ ] **FOUND-01**: System loads configuration from environment variables and config files
-- [ ] **FOUND-02**: All operations produce structured JSON logs with correlation IDs
-- [ ] **FOUND-03**: All external calls have configurable timeouts with sensible defaults
+- [x] **FOUND-01**: System loads configuration from environment variables and config files
+- [x] **FOUND-02**: All operations produce structured JSON logs with correlation IDs
+- [x] **FOUND-03**: All external calls have configurable timeouts with sensible defaults
 
 ### Reliability
 
@@ -94,9 +94,9 @@ Which phases cover which requirements. Updated by create-roadmap.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| FOUND-01 | Phase 1 | Pending |
-| FOUND-02 | Phase 1 | Pending |
-| FOUND-03 | Phase 1 | Pending |
+| FOUND-01 | Phase 1 | Complete |
+| FOUND-02 | Phase 1 | Complete |
+| FOUND-03 | Phase 1 | Complete |
 | RELY-01 | Phase 2 | Pending |
 | RELY-02 | Phase 2 | Pending |
 | RELY-03 | Phase 2 | Pending |
