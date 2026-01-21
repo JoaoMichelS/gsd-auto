@@ -103,6 +103,9 @@ def get_logger(name: str) -> logging.Logger:
         name: Logger name (typically __name__)
 
     Returns:
-        Configured logger instance
+        Configured logger instance that supports kwargs for extra fields.
     """
+    # Ensure logger class is set before getting logger
+    # This allows kwargs in log calls (e.g., logger.info("msg", agent_id="123"))
+    logging.setLoggerClass(CorrelatedLogger)
     return logging.getLogger(name)
