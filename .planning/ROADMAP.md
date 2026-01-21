@@ -37,6 +37,52 @@ Transform JS GSD from human-assisted CLI into autonomous multi-agent system. Pyt
 
 ---
 
+## CLI Implementation Notes
+
+> **Important:** This project uses CLI tools (Claude Code, Gemini CLI) instead of SDKs.
+> Research identified specific implementation patterns required for each requirement.
+> See `.planning/research/CLI-CAPABILITIES-RESEARCH.md` for full details.
+
+### Key Constraints
+
+| Constraint | Impact | Mitigation |
+|------------|--------|------------|
+| Claude Code has no `--timeout` flag | FOUND-03 | Use `subprocess.run(..., timeout=N)` |
+| Both CLIs have rate limit bugs | RELY-01 | Implement external exponential backoff |
+| Exit codes not fully documented | RELY-02 | Pattern match stderr for error classification |
+| Token usage via JSON output only | OBS-01 | Parse `--output-format json` response |
+
+### CLI Command Patterns
+
+**Claude Code CLI:**
+```bash
+claude -p \
+  --output-format json \
+  --max-turns 10 \
+  --dangerously-skip-permissions \
+  "prompt here"
+```
+
+**Gemini CLI:**
+```bash
+gemini -p \
+  --output-format json \
+  --yolo \
+  --timeout 300 \
+  "prompt here"
+```
+
+### Known Bugs to Handle
+
+| CLI | Bug | Workaround |
+|-----|-----|------------|
+| Claude Code | Rate limit can cause internal retry storm | External backoff, kill process after N retries |
+| Claude Code | `--verbose` debug goes to stdout not stderr | Parse JSON only, ignore debug lines |
+| Gemini CLI | Rate limit can cause permanent lockup | Process-level timeout + kill + restart |
+| Gemini CLI | Tool errors exit in JSON mode | Catch and retry non-fatal tool errors |
+
+---
+
 ## Phase 1: Foundation & Configuration
 
 **Goal:** Establish Python project structure with production-ready configuration and logging infrastructure.
@@ -53,6 +99,11 @@ Transform JS GSD from human-assisted CLI into autonomous multi-agent system. Pyt
 - Configuration module with pydantic validation
 - Structured logging with correlation ID propagation
 - Base exception hierarchy
+
+**CLI Implementation Note (FOUND-03):**
+> Claude Code CLI has no native `--timeout` flag. Timeout must be implemented at
+> subprocess level using `subprocess.run(..., timeout=N)`. Config should include
+> `cli_timeout_seconds` with default of 300s (5 min).
 
 **Success Criteria:**
 - [ ] `pytest` passes with >80% coverage on config/logging modules
@@ -79,6 +130,18 @@ Transform JS GSD from human-assisted CLI into autonomous multi-agent system. Pyt
 - Error classification hierarchy (TransientError, PermanentError)
 - State manager with file-based persistence
 - Checkpoint/rollback mechanism
+
+**CLI Implementation Notes:**
+
+> **RELY-01 (Retry):** Both CLIs have known rate limit bugs that can cause lockups.
+> Must implement external backoff in orchestration layer, not rely on CLI internals.
+> Pattern: `2^attempt * (1 + random(0, 0.1))` with max 64s delay.
+> Kill and restart CLI process if no response after timeout.
+
+> **RELY-02 (Error Classification):** CLI exit codes are not fully documented.
+> Use stderr pattern matching instead:
+> - Transient: "rate limit", "429", "timeout", "overloaded", "503"
+> - Permanent: "invalid api key", "permission denied", "budget exceeded"
 
 **Success Criteria:**
 - [ ] Retry logic handles rate limits with proper backoff
@@ -127,6 +190,32 @@ Transform JS GSD from human-assisted CLI into autonomous multi-agent system. Pyt
 - Prompt template system for CLI input
 - Response parser for CLI output
 - Rate limiting and error handling
+
+**CLI Implementation Notes:**
+
+> **Command pattern:**
+> ```bash
+> claude -p --output-format json --max-turns 10 --dangerously-skip-permissions "prompt"
+> ```
+
+> **Key flags:**
+> - `-p` (print mode): Non-interactive, required for subprocess
+> - `--output-format json`: Structured output with `messages`, `result`, `usage`
+> - `--max-turns N`: Limit iterations to prevent runaway
+> - `--dangerously-skip-permissions`: Auto-approve tool calls (trusted environment only)
+> - `--allowedTools "Read,Grep,Glob"`: Restrict available tools
+
+> **JSON response structure:**
+> ```json
+> {
+>   "messages": [...],
+>   "result": {"content": [{"type": "text", "text": "..."}]},
+>   "usage": {"input_tokens": N, "output_tokens": N}
+> }
+> ```
+
+> **Known issue:** `--verbose` debug output goes to stdout, not stderr.
+> Parse JSON carefully, ignoring non-JSON lines.
 
 **Success Criteria:**
 - [ ] Claude Code CLI spawns successfully
@@ -204,6 +293,34 @@ Transform JS GSD from human-assisted CLI into autonomous multi-agent system. Pyt
 - Design spec template and generator
 - Coder Agent integration with design specs
 
+**CLI Implementation Notes:**
+
+> **Command pattern:**
+> ```bash
+> gemini -p --output-format json --yolo --timeout 300 "prompt"
+> ```
+
+> **Key flags:**
+> - `-p` (print mode): Non-interactive, required for subprocess
+> - `--output-format json`: Structured output with `response`, `stats`, `error`
+> - `--yolo` / `-y`: Auto-approve all tool calls (full automation)
+> - `--timeout N`: Native timeout in seconds (use as backup, has bugs)
+
+> **JSON response structure:**
+> ```json
+> {
+>   "response": "AI-generated content",
+>   "stats": {
+>     "models": {"gemini-2.5-flash": {"tokens": {"prompt": N, "candidates": N, "total": N}}}
+>   },
+>   "error": null
+> }
+> ```
+
+> **Known issues:**
+> - Rate limit can cause permanent lockup (use process-level timeout as failsafe)
+> - Tool errors in JSON mode cause CLI to exit (wrap and retry)
+
 **Success Criteria:**
 - [ ] Gemini CLI spawns and responds
 - [ ] Design Agent produces valid design_specs.md for UI tasks
@@ -228,6 +345,21 @@ Transform JS GSD from human-assisted CLI into autonomous multi-agent system. Pyt
 - Container configuration with resource limits
 - Metrics collector (latency, errors, token usage)
 - Observability dashboard data exports
+
+**CLI Implementation Note (OBS-01 - Token Tracking):**
+
+> **Claude Code:** Parse `usage` field from JSON output:
+> ```json
+> {"usage": {"input_tokens": N, "output_tokens": N, "cache_creation_input_tokens": N}}
+> ```
+
+> **Gemini CLI:** Parse `stats.models[*].tokens` from JSON output:
+> ```json
+> {"stats": {"models": {"gemini-2.5-flash": {"tokens": {"prompt": N, "candidates": N, "total": N}}}}}
+> ```
+
+> Both CLIs provide token data in `--output-format json` response.
+> No additional tools or API calls needed.
 
 **Success Criteria:**
 - [ ] Tests execute only inside Docker containers
@@ -301,4 +433,4 @@ All phases are sequential. Each depends on the previous phase completing.
 
 ---
 *Roadmap created: 2026-01-20*
-*Last updated: 2026-01-20*
+*Last updated: 2026-01-20 — Added CLI implementation notes after capabilities research*
