@@ -7,6 +7,8 @@ Based on COORD-04 requirement and 06-RESEARCH.md patterns:
 - Test execution via subprocess (not via Claude CLI)
 - Failure analysis via Claude CLI
 - Structured result with verdict, analysis, and fix instructions
+
+Supports optional sandbox isolation (SAFE-01, SAFE-02) and metrics tracking (OBS-01).
 """
 from __future__ import annotations
 
@@ -16,13 +18,18 @@ import subprocess
 from dataclasses import dataclass, asdict
 from enum import Enum
 from string import Template
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import anyio
 
 from .claude_cli import ClaudeCLIWrapper
 from .logging import get_logger
 from .tracing import trace_span
+from .async_sandbox import AsyncDockerSandbox, ContainerConfig, SandboxResult
+from .metrics import MetricsCollector, track_operation
+
+if TYPE_CHECKING:
+    pass
 
 logger = get_logger(__name__)
 
@@ -179,6 +186,10 @@ class QAAgent:
     Runs tests via subprocess, then uses Claude to analyze failures
     and generate fix instructions.
 
+    Supports:
+    - Sandbox mode: Isolated test execution in Docker containers (SAFE-01, SAFE-02)
+    - Metrics tracking: Records latency, errors, and token usage (OBS-01)
+
     Usage:
         cli = ClaudeCLIWrapper(model="sonnet")
         qa = QAAgent(cli, max_test_timeout=300)
@@ -192,27 +203,85 @@ class QAAgent:
             # Tests passed
         else:
             # Use result["fix_instructions"] for retry
+
+    Sandbox mode:
+        qa = QAAgent(cli, use_sandbox=True)  # Uses default container config
+        # or
+        sandbox = AsyncDockerSandbox(ContainerConfig(mem_limit="1g"))
+        qa = QAAgent(cli, use_sandbox=True, sandbox=sandbox)
+
+    Metrics mode:
+        collector = MetricsCollector()
+        qa = QAAgent(cli, metrics=collector, agent_id="qa-123")
     """
 
     def __init__(
         self,
         cli: ClaudeCLIWrapper,
         max_test_timeout: int = 300,
+        use_sandbox: bool = False,
+        sandbox: AsyncDockerSandbox | None = None,
+        metrics: MetricsCollector | None = None,
+        agent_id: str = "qa-default",
     ) -> None:
         """Initialize QAAgent.
 
         Args:
             cli: ClaudeCLIWrapper instance for failure analysis.
             max_test_timeout: Maximum timeout for test execution in seconds (default: 300).
+            use_sandbox: If True, run tests in Docker container for isolation.
+            sandbox: Optional AsyncDockerSandbox instance. If use_sandbox=True and
+                    sandbox is None, creates a default sandbox.
+            metrics: Optional MetricsCollector for recording operation metrics.
+            agent_id: Identifier for this agent instance (for metrics tracking).
         """
         self._cli = cli
         self._max_test_timeout = max_test_timeout
         self._analysis_template = Template(QA_ANALYSIS_PROMPT)
+        self._use_sandbox = use_sandbox
+        self._sandbox = sandbox
+        self._metrics = metrics
+        self._agent_id = agent_id
+        self._owns_sandbox = False
+
+        # Create default sandbox if needed
+        if use_sandbox and sandbox is None:
+            self._sandbox = AsyncDockerSandbox()
+            self._owns_sandbox = True
 
     @property
     def max_test_timeout(self) -> int:
         """Get the maximum test timeout."""
         return self._max_test_timeout
+
+    @property
+    def use_sandbox(self) -> bool:
+        """Get whether sandbox mode is enabled."""
+        return self._use_sandbox
+
+    @property
+    def agent_id(self) -> str:
+        """Get the agent identifier."""
+        return self._agent_id
+
+    async def cleanup(self) -> None:
+        """Clean up resources.
+
+        Closes the sandbox if this agent owns it (created internally).
+        Should be called when done with the agent.
+        """
+        if self._owns_sandbox and self._sandbox is not None:
+            await self._sandbox.cleanup()
+            self._sandbox = None
+            self._owns_sandbox = False
+
+    async def __aenter__(self) -> "QAAgent":
+        """Async context manager entry."""
+        return self
+
+    async def __aexit__(self, exc_type, exc_val, exc_tb) -> None:
+        """Async context manager exit - ensures cleanup."""
+        await self.cleanup()
 
     async def _run_tests(
         self,
@@ -221,6 +290,8 @@ class QAAgent:
         timeout: int,
     ) -> TestResult:
         """Execute test command with timeout.
+
+        Uses sandbox if enabled, otherwise runs directly via subprocess.
 
         Args:
             command: Test command to execute (e.g., "pytest tests/").
@@ -235,8 +306,70 @@ class QAAgent:
             command=command,
             cwd=cwd,
             timeout=timeout,
+            use_sandbox=self._use_sandbox,
         )
 
+        # Use sandbox if enabled
+        if self._use_sandbox and self._sandbox is not None:
+            return await self._run_tests_sandboxed(command, cwd, timeout)
+
+        # Direct execution via subprocess
+        return await self._run_tests_direct(command, cwd, timeout)
+
+    async def _run_tests_sandboxed(
+        self,
+        command: str,
+        cwd: str,
+        timeout: int,
+    ) -> TestResult:
+        """Execute test command in Docker sandbox.
+
+        Args:
+            command: Test command to execute.
+            cwd: Working directory (mounted as /workspace in container).
+            timeout: Timeout in seconds.
+
+        Returns:
+            TestResult with exit code, stdout, stderr, and timeout flag.
+        """
+        assert self._sandbox is not None, "Sandbox must be initialized"
+
+        result: SandboxResult = await self._sandbox.run_command(
+            command=command,
+            working_dir=cwd,
+            timeout_seconds=timeout,
+        )
+
+        logger.debug(
+            "Sandboxed test execution completed",
+            returncode=result.exit_code,
+            timed_out=result.timed_out,
+            duration_ms=result.duration_ms,
+        )
+
+        return TestResult(
+            returncode=result.exit_code,
+            stdout=result.stdout,
+            stderr=result.stderr,
+            timed_out=result.timed_out,
+        )
+
+    async def _run_tests_direct(
+        self,
+        command: str,
+        cwd: str,
+        timeout: int,
+    ) -> TestResult:
+        """Execute test command directly via subprocess.
+
+        Args:
+            command: Test command to execute.
+            cwd: Working directory for test execution.
+            timeout: Timeout in seconds.
+
+        Returns:
+            TestResult with exit code, stdout, stderr, and timeout flag.
+        """
         # Build shell command - anyio.run_process doesn't support shell=True
         # so we use /bin/sh -c to execute shell commands
         shell_cmd = ["/bin/sh", "-c", command]
