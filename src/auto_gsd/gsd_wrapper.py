@@ -461,7 +461,7 @@ class GSDWrapper:
                 if not chunk:
                     # EOF - process closed stdout
                     await self._handle_process_exit()
-            except anyio.ClosedResourceError:
+            except (anyio.ClosedResourceError, anyio.EndOfStream):
                 await self._handle_process_exit()
             else:
                 self._buffer.extend(chunk)
