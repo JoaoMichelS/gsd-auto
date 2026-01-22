@@ -305,6 +305,25 @@ class TestGSDWrapperReceive:
         with pytest.raises(PermanentError):
             await gsd.receive()
 
+    @pytest.mark.anyio
+    async def test_receive_handles_endofstream(self):
+        """Receive handles EndOfStream when process exits without sending data."""
+        # Script that closes stdout immediately and exits with error
+        script = """
+import sys
+sys.stdout.close()
+sys.exit(1)
+"""
+        cmd = [sys.executable, "-c", script]
+        gsd = GSDWrapper(cmd)
+
+        await gsd.start()
+        await anyio.sleep(0.1)
+
+        # Should raise TransientError (default when no stderr to classify)
+        with pytest.raises(TransientError):
+            await gsd.receive()
+
 
 class TestBufferOverflow:
     """Test buffer overflow protection."""
