@@ -3,7 +3,7 @@
 **Last Updated:** 2026-01-22
 **Current Milestone:** v1
 **Current Phase:** Phase 6 - QA Agent & Feedback Loops
-**Status:** In Progress (1/4 plans complete)
+**Status:** In Progress (2/4 plans complete)
 
 ## Progress Overview
 
@@ -13,7 +13,7 @@ Phase 2: Core Reliability               [███████████] 3/3 
 Phase 3: JS GSD Integration             [███████████] 3/3 plans complete - PHASE COMPLETE
 Phase 4: Claude Code CLI Integration    [███████████] 2/2 plans complete - PHASE COMPLETE
 Phase 5: Task Routing & Orchestration   [███████████] 3/3 plans complete - PHASE COMPLETE
-Phase 6: QA Agent & Feedback Loops      [███        ] 1/4 plans complete - IN PROGRESS
+Phase 6: QA Agent & Feedback Loops      [██████     ] 2/4 plans complete - IN PROGRESS
 Phase 7: Gemini CLI & Design Agent      [           ] Not Started
 Phase 8: Docker Sandbox & Observability [           ] Not Started
 ```
@@ -78,6 +78,10 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
 | ValueError for invalid complete_work state | 05-03 | Validation error, not FSM TransitionNotAllowed |
 | OrchestratorState uses (str, Enum) | 05-03 | Consistent with TaskCategory for JSON serialization |
 | Use field_validator for test_command | 06-01 | Validates non-empty while preserving original value |
+| Use /bin/sh -c for shell commands | 06-02 | anyio.run_process doesn't support shell=True |
+| Add check=False to run_process | 06-02 | Allow non-zero exit codes without CalledProcessError |
+| Exit code 124 for timeout | 06-02 | Standard Unix convention, distinguishable from test failures |
+| Truncate output to 4000 chars | 06-02 | Avoid LLM token limits while preserving useful context |
 | ValidationGate generic over BaseModel | 06-01 | Type-safe validation with ValidationGate[T] |
 | HandoffValidationError limits errors to 3 | 06-01 | Prevent log overflow with "+N more" suffix |
 | FeedbackMessage.to_prompt() uses sections | 06-01 | Structured output for Claude to parse |
@@ -167,7 +171,7 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
     - Tests: 37 passing
 
 ### Phase 6: QA Agent & Feedback Loops
-- **Status:** IN PROGRESS (1/4 plans complete)
+- **Status:** IN PROGRESS (2/4 plans complete)
 - **Requirements:** COORD-02, COORD-03, COORD-04
 - **Plans:**
   - [x] 06-01: Validation Schemas (COMPLETE)
@@ -175,7 +179,11 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
     - Commits: c2371ee, 117a7e6
     - Files: validation.py (239 lines)
     - Tests: 42 passing, 100% coverage
-  - [ ] 06-02: QA Agent (Not started)
+  - [x] 06-02: QA Agent (COMPLETE)
+    - SUMMARY: `.planning/phases/06-qa-feedback/06-02-SUMMARY.md`
+    - Commits: 2685c7b, 6bfa2b0
+    - Files: qa_agent.py (471 lines)
+    - Tests: 38 passing
   - [ ] 06-03: Feedback Loop Controller (Not started)
   - [ ] 06-04: Escalation Handler (Not started)
 
@@ -220,21 +228,22 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
 | phases/05-routing/05-02-SUMMARY.md | Plan 05-02 summary | Complete |
 | phases/05-routing/05-03-SUMMARY.md | Plan 05-03 summary | Complete |
 | phases/06-qa-feedback/06-01-SUMMARY.md | Plan 06-01 summary | Complete |
+| phases/06-qa-feedback/06-02-SUMMARY.md | Plan 06-02 summary | Complete |
 
 ## Session Continuity
 
-**Last session:** 2026-01-22T04:39:31Z
-**Stopped at:** Completed 06-01-PLAN.md (Validation Schemas)
+**Last session:** 2026-01-22T04:42:10Z
+**Stopped at:** Completed 06-02-PLAN.md (QA Agent)
 **Resume file:** None
 
 ## Next Action
 
 Continue with Phase 6: QA Agent & Feedback Loops.
 
-Next plan: 06-02 (QA Agent)
+Next plan: 06-03 (Feedback Loop Controller)
+- Integrate QA Agent with orchestrator FSM
+- Build feedback loop state transitions
 - Use validation schemas from 06-01
-- Implement QA Agent with test execution
-- Follow patterns from 06-RESEARCH.md
 
 ---
-*State updated: 2026-01-22 after 06-01 completion*
+*State updated: 2026-01-22 after 06-02 completion*
