@@ -25,6 +25,8 @@ from typing import Any
 
 import anyio
 
+from .error_classifier import classify_error
+from .exceptions import TimeoutError as GSDTimeoutError
 from .logging import get_logger
 
 logger = get_logger(__name__)
@@ -112,10 +114,11 @@ class ClaudeCLIResponse:
 
     def to_dict(self) -> dict[str, Any]:
         """Convert response to dictionary for JSON serialization."""
+        usage_dict = self.usage.to_dict() if self.usage else ClaudeCLIUsage().to_dict()
         return {
             "content": self.content,
             "messages": self.messages,
-            "usage": self.usage.to_dict(),
+            "usage": usage_dict,
             "raw": self.raw,
         }
 
@@ -295,6 +298,7 @@ class ClaudeCLIWrapper:
         """Execute a prompt and return structured response.
 
         Runs the Claude CLI with the given prompt and parses the JSON output.
+        Uses anyio.fail_after for timeout handling.
 
         Args:
             prompt: The prompt to send to Claude.
@@ -304,24 +308,40 @@ class ClaudeCLIWrapper:
             ClaudeCLIResponse with parsed content and usage.
 
         Raises:
+            GSDTimeoutError: If the CLI times out.
+            TransientError: If a transient CLI error occurs (retry recommended).
+            PermanentError: If a permanent CLI error occurs (do not retry).
             ValueError: If CLI output cannot be parsed as JSON.
         """
         effective_timeout = timeout or self._timeout
         cmd = self._build_command(prompt)
+        cmd_str = " ".join(cmd[:4]) + "..."  # For logging
 
         logger.debug(
             "Executing Claude CLI",
-            command=" ".join(cmd[:4]) + "...",  # Log first 4 args only
+            command=cmd_str,
             timeout=effective_timeout,
             model=self._model,
         )
 
-        # Execute subprocess with timeout
-        result = await anyio.run_process(
-            cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-        )
+        try:
+            # Execute subprocess with timeout using anyio.fail_after
+            with anyio.fail_after(effective_timeout):
+                result = await anyio.run_process(
+                    cmd,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                )
+        except TimeoutError as e:
+            logger.error(
+                "Claude CLI timed out",
+                timeout=effective_timeout,
+                model=self._model,
+            )
+            raise GSDTimeoutError(
+                f"Claude CLI timed out after {effective_timeout}s",
+                details={"timeout": effective_timeout, "model": self._model},
+            ) from e
 
         stdout = result.stdout.decode("utf-8", errors="replace")
         stderr = result.stderr.decode("utf-8", errors="replace")
@@ -332,6 +352,17 @@ class ClaudeCLIWrapper:
             stdout_bytes=len(result.stdout),
             stderr_bytes=len(result.stderr),
         )
+
+        # Check for non-zero exit code and classify error
+        if result.returncode != 0:
+            logger.error(
+                "Claude CLI failed",
+                returncode=result.returncode,
+                stderr=stderr[:200] if stderr else None,
+            )
+            # Use error classifier to determine transient vs permanent
+            error = classify_error(stderr, result.returncode, cmd_str)
+            raise error
 
         # Parse JSON response
         response = ClaudeCLIResponse.from_json(stdout)
@@ -344,3 +375,70 @@ class ClaudeCLIWrapper:
         )
 
         return response
+
+    async def execute_with_retry(
+        self,
+        prompt: str,
+        timeout: float | None = None,
+        max_retries: int = 3,
+        base_delay: float = 1.0,
+    ) -> ClaudeCLIResponse:
+        """Execute with automatic retry on transient errors.
+
+        Wraps execute() with retry logic for transient errors like rate limits
+        and timeouts. Uses exponential backoff between retries.
+
+        Args:
+            prompt: The prompt to send to Claude.
+            timeout: Timeout in seconds (defaults to instance timeout).
+            max_retries: Maximum number of retry attempts (default: 3).
+            base_delay: Base delay in seconds for exponential backoff (default: 1.0).
+
+        Returns:
+            ClaudeCLIResponse with parsed content and usage.
+
+        Raises:
+            GSDTimeoutError: If the CLI times out after all retries.
+            PermanentError: If a permanent CLI error occurs.
+            ValueError: If CLI output cannot be parsed as JSON.
+        """
+        from .exceptions import TransientError
+
+        last_error: Exception | None = None
+
+        for attempt in range(max_retries + 1):
+            try:
+                return await self.execute(prompt, timeout)
+            except TransientError as e:
+                last_error = e
+
+                if attempt >= max_retries:
+                    logger.warning(
+                        "Max retries exceeded for Claude CLI",
+                        attempt=attempt + 1,
+                        max_retries=max_retries,
+                        error=str(e),
+                    )
+                    raise
+
+                # Calculate exponential backoff delay
+                delay = base_delay * (2**attempt)
+
+                # Respect retry_after hint if available
+                retry_after = getattr(e, "retry_after", None)
+                if retry_after is not None:
+                    delay = max(delay, retry_after)
+
+                logger.info(
+                    "Retrying Claude CLI after transient error",
+                    attempt=attempt + 1,
+                    delay_seconds=delay,
+                    error=str(e),
+                )
+
+                await anyio.sleep(delay)
+
+        # Should never reach here, but satisfy type checker
+        if last_error is not None:
+            raise last_error
+        raise RuntimeError("Unexpected retry loop exit")
