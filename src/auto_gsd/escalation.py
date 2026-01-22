@@ -175,18 +175,9 @@ class EscalationHandler:
             retry_count=context.retry_count,
         )
 
-        # Fire-and-forget webhook notification
+        # Fire-and-forget webhook notification (handles its own errors)
         if self._webhook_url:
-            # Import here to make httpx optional
-            try:
-                await self._notify_webhook(context, md_path)
-            except Exception as e:
-                # Don't raise - notification is best-effort
-                logger.error(
-                    "Webhook notification failed",
-                    error=str(e),
-                    task_id=context.task_id,
-                )
+            await self._notify_webhook(context, md_path)
 
         return md_path, json_path
 
@@ -201,9 +192,9 @@ class EscalationHandler:
             context: Escalation context.
             filepath: Path to the escalation file.
 
-        Raises:
-            ImportError: If httpx is not installed.
-            httpx.HTTPError: If webhook request fails.
+        Note:
+            This method catches all errors internally - it never raises.
+            Webhook notification is best-effort and should not block escalation.
         """
         try:
             import httpx
@@ -237,19 +228,26 @@ class EscalationHandler:
             ],
         }
 
-        async with httpx.AsyncClient() as client:
-            response = await client.post(
-                self._webhook_url,
-                json=payload,
-                timeout=10.0,
-            )
-            response.raise_for_status()
+        try:
+            async with httpx.AsyncClient() as client:
+                response = await client.post(
+                    self._webhook_url,
+                    json=payload,
+                    timeout=10.0,
+                )
+                response.raise_for_status()
 
-        logger.info(
-            "Webhook notification sent",
-            task_id=context.task_id,
-            webhook_url=self._webhook_url[:50] + "..." if len(self._webhook_url) > 50 else self._webhook_url,
-        )
+            logger.info(
+                "Webhook notification sent",
+                task_id=context.task_id,
+                webhook_url=self._webhook_url[:50] + "..." if len(self._webhook_url) > 50 else self._webhook_url,
+            )
+        except Exception as e:
+            logger.error(
+                "Webhook notification failed",
+                error=str(e),
+                task_id=context.task_id,
+            )
 
     def list_escalations(self) -> list[Path]:
         """List all escalation markdown files.
