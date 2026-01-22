@@ -168,11 +168,15 @@ class OrchestratorFSM(StateMachine):
             event: The event/transition that caused this entry.
         """
         state_name = target.id if target else "unknown"
+        # Safely get task_id - may be None during initialization
+        task_id = None
+        if hasattr(self._orchestrator, "_current_task") and self._orchestrator._current_task:
+            task_id = self._orchestrator._current_task.id
         logger.info(
             "FSM state entered",
             state=state_name,
             event=event,
-            task_id=self._orchestrator.current_task.id if self._orchestrator.current_task else None,
+            task_id=task_id,
         )
 
     def on_exit_state(self, source: State, event: str) -> None:
@@ -389,7 +393,7 @@ class Orchestrator:
         elif self.state == OrchestratorState.TESTING:
             self._fsm.test_done()
         else:
-            raise TransitionNotAllowed(
+            raise ValueError(
                 f"Cannot complete work from state {self.state.value}"
             )
 
