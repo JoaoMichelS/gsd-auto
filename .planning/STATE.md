@@ -3,7 +3,7 @@
 **Last Updated:** 2026-01-22
 **Current Milestone:** v1
 **Current Phase:** Phase 8 - Docker Sandbox & Observability
-**Status:** In Progress (2/3 plans complete)
+**Status:** In Progress (3/4 plans complete)
 
 ## Progress Overview
 
@@ -15,7 +15,7 @@ Phase 4: Claude Code CLI Integration    [███████████] 2/2 
 Phase 5: Task Routing & Orchestration   [███████████] 3/3 plans complete - PHASE COMPLETE
 Phase 6: QA Agent & Feedback Loops      [███████████] 4/4 plans complete - PHASE COMPLETE
 Phase 7: Gemini CLI & Design Agent      [███████████] 3/3 plans complete - PHASE COMPLETE
-Phase 8: Docker Sandbox & Observability [███████    ] 2/3 plans - In Progress
+Phase 8: Docker Sandbox & Observability [████████   ] 3/4 plans - In Progress
 ```
 
 ## Requirements Status
@@ -111,6 +111,9 @@ Phase 8: Docker Sandbox & Observability [███████    ] 2/3 plans - 
 | Use anyio.fail_after for sandbox timeout | 08-02 | Docker's wait() is HTTP timeout, not execution timeout |
 | Exit code 124 for sandbox timeout | 08-02 | Unix convention, matches qa_agent.py pattern |
 | Internal timeout buffer of +10s | 08-02 | Backup safety margin, external anyio timeout is primary |
+| use_sandbox flag for opt-in sandbox mode | 08-04 | Backwards compatible - sandbox only used when explicitly enabled |
+| Auto-create sandbox if use_sandbox=True and none provided | 08-04 | Simplifies usage - just pass use_sandbox=True |
+| Track sandbox ownership via _owns_sandbox flag | 08-04 | Only cleanup internally-created sandboxes, not injected ones |
 
 ## Phase Details
 
@@ -242,8 +245,8 @@ Phase 8: Docker Sandbox & Observability [███████    ] 2/3 plans - 
     - Tests: 38 passing
 
 ### Phase 8: Docker Sandbox & Observability
-- **Status:** In Progress (2/3 plans complete)
-- **Requirements:** SAFE-01, SAFE-02, OBS-01 (OBS-01 complete)
+- **Status:** In Progress (3/4 plans complete)
+- **Requirements:** SAFE-01, SAFE-02, OBS-01 (OBS-01 complete, SAFE-01/02 partially complete)
 - **Plans:**
   - [ ] 08-01: Docker Sandbox (In Progress)
   - [x] 08-02: Async Sandbox Integration (COMPLETE)
@@ -256,6 +259,11 @@ Phase 8: Docker Sandbox & Observability [███████    ] 2/3 plans - 
     - Commits: dacfebf, eedf4ac, b954af0, 7021edb
     - Files: metrics.py (428 lines)
     - Tests: 32 passing
+  - [x] 08-04: QAAgent Sandbox & Metrics Integration (COMPLETE)
+    - SUMMARY: `.planning/phases/08-docker-observability/08-04-SUMMARY.md`
+    - Commits: cbba99b, ca1524e, 10ee087
+    - Files: qa_agent.py (616 lines), test_qa_agent_sandbox.py (520 lines)
+    - Tests: 20 new passing, 38 existing passing
 
 ## Blockers / Concerns
 
@@ -296,22 +304,23 @@ Phase 8: Docker Sandbox & Observability [███████    ] 2/3 plans - 
 | phases/07-gemini-design/07-03-SUMMARY.md | Plan 07-03 summary | Complete |
 | phases/08-docker-observability/08-02-SUMMARY.md | Plan 08-02 summary | Complete |
 | phases/08-docker-observability/08-03-SUMMARY.md | Plan 08-03 summary | Complete |
+| phases/08-docker-observability/08-04-SUMMARY.md | Plan 08-04 summary | Complete |
 
 ## Session Continuity
 
-**Last session:** 2026-01-22T13:15:08Z
-**Stopped at:** Completed 08-02-PLAN.md (Async Sandbox Integration)
+**Last session:** 2026-01-22T13:19:07Z
+**Stopped at:** Completed 08-04-PLAN.md (QAAgent Sandbox & Metrics Integration)
 **Resume file:** None
 
 ## Next Action
 
-Phase 8 plan 2 complete. Async sandbox wrapper is now available:
-- AsyncDockerSandbox wraps DockerSandbox with async/await support
-- Uses anyio.fail_after for reliable timeout enforcement
-- Exit code 124 on timeout (Unix convention)
-- Async context manager for automatic cleanup
+Phase 8 plan 4 complete. QAAgent now has sandbox and metrics integration:
+- use_sandbox=True enables Docker container isolation for tests
+- metrics=MetricsCollector enables operation metrics tracking
+- Backwards compatible - existing code continues to work
+- 58 total tests passing (38 existing + 20 new)
 
 Continue with Phase 8 plan 01 (Docker Sandbox Infrastructure) to complete SAFE-01/SAFE-02.
 
 ---
-*State updated: 2026-01-22 after 08-02 completion*
+*State updated: 2026-01-22 after 08-04 completion*
