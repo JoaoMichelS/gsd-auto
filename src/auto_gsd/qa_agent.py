@@ -237,14 +237,18 @@ class QAAgent:
             timeout=timeout,
         )
 
+        # Build shell command - anyio.run_process doesn't support shell=True
+        # so we use /bin/sh -c to execute shell commands
+        shell_cmd = ["/bin/sh", "-c", command]
+
         try:
             with anyio.fail_after(timeout):
                 result = await anyio.run_process(
-                    command,
-                    shell=True,
+                    shell_cmd,
                     cwd=cwd,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
+                    check=False,  # Don't raise on non-zero exit - we handle it
                 )
 
                 stdout = result.stdout.decode("utf-8", errors="replace")
