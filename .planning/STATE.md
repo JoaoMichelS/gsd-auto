@@ -2,8 +2,8 @@
 
 **Last Updated:** 2026-01-22
 **Current Milestone:** v1
-**Current Phase:** Phase 4 - Claude Code CLI Integration
-**Status:** PHASE COMPLETE (Plans 04-01, 04-02 complete, verified)
+**Current Phase:** Phase 5 - Task Routing & Orchestration
+**Status:** In Progress (Plan 05-01 complete)
 
 ## Progress Overview
 
@@ -12,7 +12,7 @@ Phase 1: Foundation & Configuration     [███████████] 3/3 
 Phase 2: Core Reliability               [███████████] 3/3 plans complete - PHASE COMPLETE
 Phase 3: JS GSD Integration             [███████████] 3/3 plans complete - PHASE COMPLETE
 Phase 4: Claude Code CLI Integration    [███████████] 2/2 plans complete - PHASE COMPLETE
-Phase 5: Task Routing & Orchestration   [           ] Not Started
+Phase 5: Task Routing & Orchestration   [████       ] 1/3 plans complete - IN PROGRESS
 Phase 6: QA Agent & Feedback Loops      [           ] Not Started
 Phase 7: Gemini CLI & Design Agent      [           ] Not Started
 Phase 8: Docker Sandbox & Observability [           ] Not Started
@@ -26,10 +26,10 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
 | Reliability | 4 | 4 | 0 |
 | JS GSD Integration | 3 | 3 | 0 |
 | Multi-LLM Integration | 4 | 1 | 3 |
-| Agent Coordination | 7 | 0 | 7 |
+| Agent Coordination | 7 | 2 | 5 |
 | Safety | 2 | 0 | 2 |
 | Observability | 1 | 0 | 1 |
-| **Total** | **24** | **11** | **13** |
+| **Total** | **24** | **13** | **11** |
 
 ## Accumulated Decisions
 
@@ -64,6 +64,11 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
 | Build CLI command as array | 04-01 | Safer than string interpolation, handles spaces in prompts |
 | Use string.Template for prompt substitution | 04-02 | Safe substitution without code execution risk |
 | Rename render() 'name' to 'template_name' | 04-02 | Avoid conflict when template variable is named 'name' |
+| Priority uses IntEnum (HIGH=0, NORMAL=1, LOW=2) | 05-01 | Lower value = higher priority matches heapq convention |
+| PrioritizedTask uses dataclass(order=True) | 05-01 | Automatic comparison methods with field-level control |
+| counter field for FIFO tie-breaking | 05-01 | Prevents TypeError on incomparable tasks, ensures FIFO within priority |
+| Span uses 8-char UUID | 05-01 | Matches correlation_id pattern from 01-02 |
+| trace_span logs span_start and span_end | 05-01 | Complete audit trail with duration_ms for COORD-07 |
 
 ## Phase Details
 
@@ -130,9 +135,16 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
     - Tests: 65 passing (31 claude_cli, 34 prompt_template)
 
 ### Phase 5: Task Routing & Orchestration
-- **Status:** Not Started
+- **Status:** IN PROGRESS
 - **Requirements:** COORD-01, COORD-05, COORD-06, COORD-07
-- **Plans:** None created
+- **Plans:**
+  - [x] 05-01: Queue and Tracing Infrastructure (COMPLETE)
+    - SUMMARY: `.planning/phases/05-routing/05-01-SUMMARY.md`
+    - Commits: 8798948, 6c9486c, bc11bd5
+    - Files: queue.py, tracing.py
+    - Tests: 36 passing (14 queue, 22 tracing)
+  - [ ] 05-02: Task Router (NOT STARTED)
+  - [ ] 05-03: Orchestrator FSM (NOT STARTED)
 
 ### Phase 6: QA Agent & Feedback Loops
 - **Status:** Not Started
@@ -176,22 +188,22 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
 | phases/04-claude-cli/04-01-SUMMARY.md | Plan 04-01 summary | Complete |
 | phases/04-claude-cli/04-02-SUMMARY.md | Plan 04-02 summary | Complete |
 | phases/04-claude-cli/04-VERIFICATION.md | Phase 4 verification | Complete |
+| phases/05-routing/05-01-SUMMARY.md | Plan 05-01 summary | Complete |
 
 ## Session Continuity
 
-**Last session:** 2026-01-22T01:25:00Z
-**Stopped at:** Completed Phase 4 execution and verification
+**Last session:** 2026-01-22T01:46:20Z
+**Stopped at:** Completed 05-01-PLAN.md (Queue and Tracing Infrastructure)
 **Resume file:** None
 
 ## Next Action
 
-Phase 4 (Claude Code CLI Integration) is complete with verification. Ready for Phase 5 (Task Routing & Orchestration).
+Plan 05-01 complete. Continue with Phase 5 remaining plans:
 
-Run `/gsd:plan-phase 5` to create plans for:
-- COORD-01: Task queue with FIFO + priority
-- COORD-05: Task Router classifies tasks
-- COORD-06: Orchestrator manages agent lifecycle
-- COORD-07: All decisions and state changes traced
+- 05-02: Task Router with LLM-based classification
+- 05-03: Orchestrator FSM with state machine
+
+Run `/gsd:execute-plan .planning/phases/05-routing/05-02-PLAN.md` to continue.
 
 ---
-*State updated: 2026-01-22 after Phase 4 completion*
+*State updated: 2026-01-22 after 05-01 completion*
