@@ -2,8 +2,8 @@
 
 **Last Updated:** 2026-01-22
 **Current Milestone:** v1
-**Current Phase:** Phase 5 - Task Routing & Orchestration
-**Status:** PHASE COMPLETE (All plans complete)
+**Current Phase:** Phase 6 - QA Agent & Feedback Loops
+**Status:** In Progress (1/4 plans complete)
 
 ## Progress Overview
 
@@ -13,7 +13,7 @@ Phase 2: Core Reliability               [███████████] 3/3 
 Phase 3: JS GSD Integration             [███████████] 3/3 plans complete - PHASE COMPLETE
 Phase 4: Claude Code CLI Integration    [███████████] 2/2 plans complete - PHASE COMPLETE
 Phase 5: Task Routing & Orchestration   [███████████] 3/3 plans complete - PHASE COMPLETE
-Phase 6: QA Agent & Feedback Loops      [           ] Not Started
+Phase 6: QA Agent & Feedback Loops      [███        ] 1/4 plans complete - IN PROGRESS
 Phase 7: Gemini CLI & Design Agent      [           ] Not Started
 Phase 8: Docker Sandbox & Observability [           ] Not Started
 ```
@@ -77,6 +77,10 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
 | Safe on_enter_state callback | 05-03 | Check hasattr for _current_task during FSM initialization |
 | ValueError for invalid complete_work state | 05-03 | Validation error, not FSM TransitionNotAllowed |
 | OrchestratorState uses (str, Enum) | 05-03 | Consistent with TaskCategory for JSON serialization |
+| Use field_validator for test_command | 06-01 | Validates non-empty while preserving original value |
+| ValidationGate generic over BaseModel | 06-01 | Type-safe validation with ValidationGate[T] |
+| HandoffValidationError limits errors to 3 | 06-01 | Prevent log overflow with "+N more" suffix |
+| FeedbackMessage.to_prompt() uses sections | 06-01 | Structured output for Claude to parse |
 
 ## Phase Details
 
@@ -163,9 +167,17 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
     - Tests: 37 passing
 
 ### Phase 6: QA Agent & Feedback Loops
-- **Status:** Not Started
+- **Status:** IN PROGRESS (1/4 plans complete)
 - **Requirements:** COORD-02, COORD-03, COORD-04
-- **Plans:** None created
+- **Plans:**
+  - [x] 06-01: Validation Schemas (COMPLETE)
+    - SUMMARY: `.planning/phases/06-qa-feedback/06-01-SUMMARY.md`
+    - Commits: c2371ee, 117a7e6
+    - Files: validation.py (239 lines)
+    - Tests: 42 passing, 100% coverage
+  - [ ] 06-02: QA Agent (Not started)
+  - [ ] 06-03: Feedback Loop Controller (Not started)
+  - [ ] 06-04: Escalation Handler (Not started)
 
 ### Phase 7: Gemini CLI & Design Agent
 - **Status:** Not Started
@@ -207,21 +219,22 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
 | phases/05-routing/05-01-SUMMARY.md | Plan 05-01 summary | Complete |
 | phases/05-routing/05-02-SUMMARY.md | Plan 05-02 summary | Complete |
 | phases/05-routing/05-03-SUMMARY.md | Plan 05-03 summary | Complete |
+| phases/06-qa-feedback/06-01-SUMMARY.md | Plan 06-01 summary | Complete |
 
 ## Session Continuity
 
-**Last session:** 2026-01-22T01:53:07Z
-**Stopped at:** Completed 05-03-PLAN.md (Orchestrator FSM) - Phase 5 COMPLETE
+**Last session:** 2026-01-22T04:39:31Z
+**Stopped at:** Completed 06-01-PLAN.md (Validation Schemas)
 **Resume file:** None
 
 ## Next Action
 
-Phase 5 complete. Continue with Phase 6: QA Agent & Feedback Loops.
+Continue with Phase 6: QA Agent & Feedback Loops.
 
-Requirements to implement:
-- COORD-02: QA agent reviews code output
-- COORD-03: Code agent fixes QA-reported issues
-- COORD-04: Human-in-the-loop escalation
+Next plan: 06-02 (QA Agent)
+- Use validation schemas from 06-01
+- Implement QA Agent with test execution
+- Follow patterns from 06-RESEARCH.md
 
 ---
-*State updated: 2026-01-22 after 05-03 completion*
+*State updated: 2026-01-22 after 06-01 completion*
