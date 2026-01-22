@@ -22,13 +22,13 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Agent Coordination
 
-- [ ] **COORD-01**: Tasks queue in FIFO order with basic priority support (HIGH/NORMAL/LOW)
-- [ ] **COORD-02**: System escalates to human after N consecutive failures on same task
-- [ ] **COORD-03**: Each agent handoff includes input/output validation gates
-- [ ] **COORD-04**: QA Agent feedback loops back to Coder Agent for automated fixes
-- [ ] **COORD-05**: Task Router (Haiku) classifies tasks and routes to appropriate agent
-- [ ] **COORD-06**: Orchestrator manages agent lifecycle and coordinates parallel execution
-- [ ] **COORD-07**: All agent decisions, tool calls, and state changes are traced
+- [x] **COORD-01**: Tasks queue in FIFO order with basic priority support (HIGH/NORMAL/LOW)
+- [x] **COORD-02**: System escalates to human after N consecutive failures on same task
+- [x] **COORD-03**: Each agent handoff includes input/output validation gates
+- [x] **COORD-04**: QA Agent feedback loops back to Coder Agent for automated fixes
+- [x] **COORD-05**: Task Router (Haiku) classifies tasks and routes to appropriate agent
+- [x] **COORD-06**: Orchestrator manages agent lifecycle and coordinates parallel execution
+- [x] **COORD-07**: All agent decisions, tool calls, and state changes are traced
 
 ### Multi-LLM Integration
 
@@ -105,13 +105,13 @@ Which phases cover which requirements. Updated by create-roadmap.
 | GSD-02 | Phase 3 | Complete |
 | GSD-03 | Phase 3 | Complete |
 | LLM-01 | Phase 4 | Complete |
-| COORD-01 | Phase 5 | Pending |
-| COORD-05 | Phase 5 | Pending |
-| COORD-06 | Phase 5 | Pending |
-| COORD-07 | Phase 5 | Pending |
-| COORD-02 | Phase 6 | Pending |
-| COORD-03 | Phase 6 | Pending |
-| COORD-04 | Phase 6 | Pending |
+| COORD-01 | Phase 5 | Complete |
+| COORD-05 | Phase 5 | Complete |
+| COORD-06 | Phase 5 | Complete |
+| COORD-07 | Phase 5 | Complete |
+| COORD-02 | Phase 6 | Complete |
+| COORD-03 | Phase 6 | Complete |
+| COORD-04 | Phase 6 | Complete |
 | LLM-02 | Phase 7 | Pending |
 | LLM-03 | Phase 7 | Pending |
 | LLM-04 | Phase 7 | Pending |
@@ -126,4 +126,4 @@ Which phases cover which requirements. Updated by create-roadmap.
 
 ---
 *Requirements defined: 2026-01-20*
-*Last updated: 2026-01-22 after Phase 4 completion*
+*Last updated: 2026-01-22 after Phase 6 completion*
