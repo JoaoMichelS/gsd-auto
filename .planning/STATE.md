@@ -1,9 +1,9 @@
 # Project State: Auto-GSD
 
-**Last Updated:** 2026-01-21
+**Last Updated:** 2026-01-22
 **Current Milestone:** v1
-**Current Phase:** Phase 3 - JS GSD Integration
-**Status:** PHASE COMPLETE (Plans 03-01, 03-02, 03-03 complete, verified)
+**Current Phase:** Phase 4 - Claude Code CLI Integration
+**Status:** In Progress (Plan 04-01 complete)
 
 ## Progress Overview
 
@@ -11,7 +11,7 @@
 Phase 1: Foundation & Configuration     [███████████] 3/3 plans complete - PHASE COMPLETE
 Phase 2: Core Reliability               [███████████] 3/3 plans complete - PHASE COMPLETE
 Phase 3: JS GSD Integration             [███████████] 3/3 plans complete - PHASE COMPLETE
-Phase 4: Claude Code CLI Integration    [           ] Not Started
+Phase 4: Claude Code CLI Integration    [███        ] 1/3 plans complete - IN PROGRESS
 Phase 5: Task Routing & Orchestration   [           ] Not Started
 Phase 6: QA Agent & Feedback Loops      [           ] Not Started
 Phase 7: Gemini CLI & Design Agent      [           ] Not Started
@@ -59,6 +59,9 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
 | Handle process exit in send/receive | 03-02 | Classify errors instead of RuntimeError when process exits |
 | Mock subprocess testing with inline scripts | 03-02 | Portable testing without external dependencies |
 | Catch EndOfStream with ClosedResourceError | 03-03 | Both indicate subprocess stdout closed |
+| Use anyio.fail_after for CLI timeout | 04-01 | Consistent with gsd_wrapper.py pattern |
+| Integrate with existing error_classifier | 04-01 | Reuse established patterns for transient/permanent errors |
+| Build CLI command as array | 04-01 | Safer than string interpolation, handles spaces in prompts |
 
 ## Phase Details
 
@@ -112,9 +115,15 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
     - Tests: 92 passing (60 protocol, 32 wrapper)
 
 ### Phase 4: Claude Code CLI Integration
-- **Status:** Not Started
-- **Requirements:** LLM-01
-- **Plans:** None created
+- **Status:** In Progress
+- **Requirements:** LLM-01 (partial)
+- **Plans:**
+  - [x] 04-01: Claude CLI wrapper (COMPLETE)
+    - SUMMARY: `.planning/phases/04-claude-cli/04-01-SUMMARY.md`
+    - Commits: af7539d, 226076a, e723652
+    - Files: claude_cli.py (410 lines)
+  - [ ] 04-02: Prompt templates
+  - [ ] 04-03: CLI wrapper tests
 
 ### Phase 5: Task Routing & Orchestration
 - **Status:** Not Started
@@ -160,19 +169,17 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
 | phases/03-gsd-integration/03-01-SUMMARY.md | Plan 03-01 summary | Complete |
 | phases/03-gsd-integration/03-02-SUMMARY.md | Plan 03-02 summary | Complete |
 | phases/03-gsd-integration/03-03-SUMMARY.md | Plan 03-03 summary | Complete |
+| phases/04-claude-cli/04-01-SUMMARY.md | Plan 04-01 summary | Complete |
 
 ## Session Continuity
 
-**Last session:** 2026-01-21T23:53:00Z
-**Stopped at:** Completed 03-03-PLAN.md (gap closure)
+**Last session:** 2026-01-22T01:21:00Z
+**Stopped at:** Completed 04-01-PLAN.md (Claude CLI wrapper)
 **Resume file:** None
 
 ## Next Action
 
-Phase 3 (JS GSD Integration) is complete with gap closure. Ready for Phase 4 (Claude Code CLI Integration).
-
-Run `/gsd:plan-phase 4` to create plans for:
-- LLM-01: Claude Code CLI subprocess
+Continue Phase 4 (Claude Code CLI Integration) with Plan 04-02 (Prompt Templates) and 04-03 (CLI Wrapper Tests).
 
 ---
-*State updated: 2026-01-21 after 03-03 gap closure*
+*State updated: 2026-01-22 after 04-01 completion*
