@@ -3,7 +3,7 @@
 **Last Updated:** 2026-01-22
 **Current Milestone:** v1
 **Current Phase:** Phase 4 - Claude Code CLI Integration
-**Status:** In Progress (Plan 04-01 complete)
+**Status:** In Progress (Plans 04-01, 04-02 complete)
 
 ## Progress Overview
 
@@ -11,7 +11,7 @@
 Phase 1: Foundation & Configuration     [███████████] 3/3 plans complete - PHASE COMPLETE
 Phase 2: Core Reliability               [███████████] 3/3 plans complete - PHASE COMPLETE
 Phase 3: JS GSD Integration             [███████████] 3/3 plans complete - PHASE COMPLETE
-Phase 4: Claude Code CLI Integration    [███        ] 1/3 plans complete - IN PROGRESS
+Phase 4: Claude Code CLI Integration    [███████    ] 2/3 plans complete - IN PROGRESS
 Phase 5: Task Routing & Orchestration   [           ] Not Started
 Phase 6: QA Agent & Feedback Loops      [           ] Not Started
 Phase 7: Gemini CLI & Design Agent      [           ] Not Started
@@ -62,6 +62,8 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
 | Use anyio.fail_after for CLI timeout | 04-01 | Consistent with gsd_wrapper.py pattern |
 | Integrate with existing error_classifier | 04-01 | Reuse established patterns for transient/permanent errors |
 | Build CLI command as array | 04-01 | Safer than string interpolation, handles spaces in prompts |
+| Use string.Template for prompt substitution | 04-02 | Safe substitution without code execution risk |
+| Rename render() 'name' to 'template_name' | 04-02 | Avoid conflict when template variable is named 'name' |
 
 ## Phase Details
 
@@ -122,8 +124,11 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
     - SUMMARY: `.planning/phases/04-claude-cli/04-01-SUMMARY.md`
     - Commits: af7539d, 226076a, e723652
     - Files: claude_cli.py (410 lines)
-  - [ ] 04-02: Prompt templates
-  - [ ] 04-03: CLI wrapper tests
+  - [x] 04-02: Prompt templates and tests (COMPLETE)
+    - SUMMARY: `.planning/phases/04-claude-cli/04-02-SUMMARY.md`
+    - Commits: 5b95b11, 3270d5e, f01f678
+    - Tests: 65 passing (31 claude_cli, 34 prompt_template)
+  - [ ] 04-03: CLI wrapper integration tests
 
 ### Phase 5: Task Routing & Orchestration
 - **Status:** Not Started
@@ -170,16 +175,17 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
 | phases/03-gsd-integration/03-02-SUMMARY.md | Plan 03-02 summary | Complete |
 | phases/03-gsd-integration/03-03-SUMMARY.md | Plan 03-03 summary | Complete |
 | phases/04-claude-cli/04-01-SUMMARY.md | Plan 04-01 summary | Complete |
+| phases/04-claude-cli/04-02-SUMMARY.md | Plan 04-02 summary | Complete |
 
 ## Session Continuity
 
-**Last session:** 2026-01-22T01:21:00Z
-**Stopped at:** Completed 04-01-PLAN.md (Claude CLI wrapper)
+**Last session:** 2026-01-22T01:21:40Z
+**Stopped at:** Completed 04-02-PLAN.md (prompt templates and tests)
 **Resume file:** None
 
 ## Next Action
 
-Continue Phase 4 (Claude Code CLI Integration) with Plan 04-02 (Prompt Templates) and 04-03 (CLI Wrapper Tests).
+Continue Phase 4 (Claude Code CLI Integration) with Plan 04-03 (CLI wrapper integration tests).
 
 ---
-*State updated: 2026-01-22 after 04-01 completion*
+*State updated: 2026-01-22 after 04-02 completion*
