@@ -3,14 +3,14 @@
 **Last Updated:** 2026-01-22
 **Current Milestone:** v1
 **Current Phase:** Phase 3 - JS GSD Integration
-**Status:** IN PROGRESS (Plan 03-01 complete)
+**Status:** IN PROGRESS (Plan 03-02 complete)
 
 ## Progress Overview
 
 ```
 Phase 1: Foundation & Configuration     [███████████] 3/3 plans complete - PHASE COMPLETE
 Phase 2: Core Reliability               [███████████] 3/3 plans complete - PHASE COMPLETE
-Phase 3: JS GSD Integration             [███        ] 1/3 plans complete - IN PROGRESS
+Phase 3: JS GSD Integration             [███████    ] 2/3 plans complete - IN PROGRESS
 Phase 4: Claude Code CLI Integration    [           ] Not Started
 Phase 5: Task Routing & Orchestration   [           ] Not Started
 Phase 6: QA Agent & Feedback Loops      [           ] Not Started
@@ -55,6 +55,9 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
 | Use dataclass to_dict/from_dict pattern | 03-01 | Consistent with state.py for JSON serialization |
 | Default message type via field default | 03-01 | Avoid dataclass inheritance issues with required fields |
 | Use subprocess.PIPE with anyio | 03-01 | anyio doesn't have its own PIPE constant |
+| Use _parse_message() for type detection | 03-02 | Avoid base class parse errors with response fields |
+| Handle process exit in send/receive | 03-02 | Classify errors instead of RuntimeError when process exits |
+| Mock subprocess testing with inline scripts | 03-02 | Portable testing without external dependencies |
 
 ## Phase Details
 
@@ -98,7 +101,10 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
     - SUMMARY: `.planning/phases/03-gsd-integration/03-01-SUMMARY.md`
     - Commits: 1bcd1e8, 897bd5e
     - Files: protocol.py (328 lines), gsd_wrapper.py (312 lines)
-  - [ ] 03-02: Transport layer (send/receive)
+  - [x] 03-02: NDJSON communication and tests (COMPLETE)
+    - SUMMARY: `.planning/phases/03-gsd-integration/03-02-SUMMARY.md`
+    - Commits: da4f5b0, 2d6d6b8
+    - Tests: 91 passing (60 protocol, 31 wrapper)
   - [ ] 03-03: Task execution
 
 ### Phase 4: Claude Code CLI Integration
@@ -148,18 +154,18 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
 | phases/02-reliability/02-02-SUMMARY.md | Plan 02-02 summary | Complete |
 | phases/02-reliability/02-03-SUMMARY.md | Plan 02-03 summary | Complete |
 | phases/03-gsd-integration/03-01-SUMMARY.md | Plan 03-01 summary | Complete |
+| phases/03-gsd-integration/03-02-SUMMARY.md | Plan 03-02 summary | Complete |
 
 ## Session Continuity
 
-**Last session:** 2026-01-22T00:30:41Z
-**Stopped at:** Completed 03-01-PLAN.md
+**Last session:** 2026-01-22T00:37:48Z
+**Stopped at:** Completed 03-02-PLAN.md
 **Resume file:** None
 
 ## Next Action
 
-Plan 03-01 (Protocol and Wrapper) is complete. Continue with Phase 3:
-- 03-02: Transport layer (send/receive methods for GSDWrapper)
+Plan 03-02 (Transport layer) is complete. Continue with Phase 3:
 - 03-03: Task execution integration
 
 ---
-*State updated: 2026-01-22 after 03-01 completion*
+*State updated: 2026-01-22 after 03-02 completion*
