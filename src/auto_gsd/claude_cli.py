@@ -19,8 +19,15 @@ Pattern based on gsd_wrapper.py and protocol.py dataclass serialization.
 from __future__ import annotations
 
 import json
+import subprocess
 from dataclasses import dataclass, field, asdict
 from typing import Any
+
+import anyio
+
+from .logging import get_logger
+
+logger = get_logger(__name__)
 
 
 @dataclass
@@ -184,3 +191,156 @@ class ClaudeCLIResponse:
             JSON string representation.
         """
         return json.dumps(self.to_dict(), default=str)
+
+
+# Default timeouts
+_DEFAULT_TIMEOUT = 300.0  # 5 minutes default
+
+
+class ClaudeCLIWrapper:
+    """Wrapper for executing Claude Code CLI commands.
+
+    Builds and executes `claude -p` commands with JSON output, parsing
+    responses into ClaudeCLIResponse objects.
+
+    Usage:
+        wrapper = ClaudeCLIWrapper(model="sonnet", max_turns=10)
+        response = await wrapper.execute("Write a hello world function")
+        print(response.content)
+        print(f"Used {response.usage.total_tokens} tokens")
+
+    Attributes:
+        model: Claude model to use (e.g., "sonnet", "opus").
+        max_turns: Maximum conversation turns.
+        timeout: Default timeout in seconds.
+        allowed_tools: List of allowed tools (optional).
+        skip_permissions: Whether to skip permission prompts.
+    """
+
+    def __init__(
+        self,
+        model: str = "sonnet",
+        max_turns: int = 10,
+        timeout: float = _DEFAULT_TIMEOUT,
+        allowed_tools: list[str] | None = None,
+        skip_permissions: bool = True,
+    ) -> None:
+        """Initialize ClaudeCLIWrapper.
+
+        Args:
+            model: Claude model to use (default: "sonnet").
+            max_turns: Maximum conversation turns (default: 10).
+            timeout: Default timeout in seconds (default: 300).
+            allowed_tools: List of allowed tools (optional).
+            skip_permissions: Skip permission prompts (default: True).
+        """
+        self._model = model
+        self._max_turns = max_turns
+        self._timeout = timeout
+        self._allowed_tools = allowed_tools
+        self._skip_permissions = skip_permissions
+
+    @property
+    def model(self) -> str:
+        """Get the configured model."""
+        return self._model
+
+    @property
+    def max_turns(self) -> int:
+        """Get the maximum turns."""
+        return self._max_turns
+
+    @property
+    def timeout(self) -> float:
+        """Get the default timeout."""
+        return self._timeout
+
+    def _build_command(self, prompt: str) -> list[str]:
+        """Build the CLI command array.
+
+        Args:
+            prompt: The prompt to send to Claude.
+
+        Returns:
+            Command array for subprocess execution.
+        """
+        cmd = ["claude", "-p", "--output-format", "json"]
+
+        # Add model (use --model flag)
+        if self._model:
+            cmd.extend(["--model", self._model])
+
+        # Add max turns
+        if self._max_turns:
+            cmd.extend(["--max-turns", str(self._max_turns)])
+
+        # Add skip permissions flag
+        if self._skip_permissions:
+            cmd.append("--dangerously-skip-permissions")
+
+        # Add allowed tools
+        if self._allowed_tools:
+            cmd.extend(["--allowedTools", ",".join(self._allowed_tools)])
+
+        # Add the prompt as the last argument
+        cmd.append(prompt)
+
+        return cmd
+
+    async def execute(
+        self,
+        prompt: str,
+        timeout: float | None = None,
+    ) -> ClaudeCLIResponse:
+        """Execute a prompt and return structured response.
+
+        Runs the Claude CLI with the given prompt and parses the JSON output.
+
+        Args:
+            prompt: The prompt to send to Claude.
+            timeout: Timeout in seconds (defaults to instance timeout).
+
+        Returns:
+            ClaudeCLIResponse with parsed content and usage.
+
+        Raises:
+            ValueError: If CLI output cannot be parsed as JSON.
+        """
+        effective_timeout = timeout or self._timeout
+        cmd = self._build_command(prompt)
+
+        logger.debug(
+            "Executing Claude CLI",
+            command=" ".join(cmd[:4]) + "...",  # Log first 4 args only
+            timeout=effective_timeout,
+            model=self._model,
+        )
+
+        # Execute subprocess with timeout
+        result = await anyio.run_process(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+
+        stdout = result.stdout.decode("utf-8", errors="replace")
+        stderr = result.stderr.decode("utf-8", errors="replace")
+
+        logger.debug(
+            "Claude CLI completed",
+            returncode=result.returncode,
+            stdout_bytes=len(result.stdout),
+            stderr_bytes=len(result.stderr),
+        )
+
+        # Parse JSON response
+        response = ClaudeCLIResponse.from_json(stdout)
+
+        logger.info(
+            "Claude CLI response parsed",
+            content_length=len(response.content),
+            input_tokens=response.usage.input_tokens,
+            output_tokens=response.usage.output_tokens,
+        )
+
+        return response
