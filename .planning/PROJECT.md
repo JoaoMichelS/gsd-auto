@@ -10,22 +10,18 @@ A Python orchestration layer that wraps the existing JS-based GSD (Get Shit Done
 
 ## Requirements
 
-### Validated
+### Validated (v1.0)
 
-(None yet — ship to validate)
-
-### Active
-
-- [ ] Python orchestrator that wraps and coordinates the existing JS GSD
-- [ ] Task classification using Claude Haiku to route tasks to appropriate agents
-- [ ] Design Agent powered by Gemini for UI/UX/frontend tasks
-- [ ] Design specs output (design_specs.md) that Coder Agent must follow
-- [ ] Coder Agent integration with JS GSD's existing execution flow
-- [ ] QA Agent that writes and runs tests, creates feedback loops on failure
-- [ ] Docker sandboxed test execution environment
-- [ ] Retry loop with configurable max attempts before human escalation
-- [ ] File-based context sharing (context.md, design_specs.md, etc.)
-- [ ] Human escalation mechanism when loop gets stuck (after N failures)
+- [x] Python orchestrator that wraps and coordinates the existing JS GSD
+- [x] Task classification using Claude Haiku to route tasks to appropriate agents
+- [x] Design Agent powered by Gemini for UI/UX/frontend tasks
+- [x] Design specs output (design_specs.md) that Coder Agent must follow
+- [x] Coder Agent integration with JS GSD's existing execution flow
+- [x] QA Agent that writes and runs tests, creates feedback loops on failure
+- [x] Docker sandboxed test execution environment
+- [x] Retry loop with configurable max attempts before human escalation
+- [x] File-based context sharing (context.md, design_specs.md, etc.)
+- [x] Human escalation mechanism when loop gets stuck (after N failures)
 
 ### Out of Scope
 
@@ -62,13 +58,22 @@ A Python orchestration layer that wraps the existing JS-based GSD (Get Shit Done
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Wrap JS GSD rather than rewrite | Preserves existing multi-agent workflow, faster to v1 | — Pending |
-| CLI over SDK for LLM access | User has Claude Code + Gemini CLI subscriptions, avoids API credit costs | — Pending |
-| Claude Code CLI for task routing + QA | Spawn subprocess, leverage existing subscription | — Pending |
-| Gemini CLI for Design Agent | Spawn subprocess for visual reasoning, uses existing subscription | — Pending |
-| File-based context sharing | Simpler than vector DB, easier to debug, sufficient for v1 | — Pending |
-| Docker sandboxing required for v1 | Test execution safety, prevents destructive code | — Pending |
-| Human escalation after N failures | Autonomous but not infinite loops | — Pending |
+| Wrap JS GSD rather than rewrite | Preserves existing multi-agent workflow, faster to v1 | Good |
+| CLI over SDK for LLM access | User has Claude Code + Gemini CLI subscriptions, avoids API credit costs | Good |
+| Claude Code CLI for task routing + QA | Spawn subprocess, leverage existing subscription | Good |
+| Gemini CLI for Design Agent | Spawn subprocess for visual reasoning, uses existing subscription | Good |
+| File-based context sharing | Simpler than vector DB, easier to debug, sufficient for v1 | Good |
+| Docker sandboxing required for v1 | Test execution safety, prevents destructive code | Good |
+| Human escalation after N failures | Autonomous but not infinite loops | Good |
+| anyio.fail_after for timeouts | Docker's wait() is HTTP timeout only | Good |
+| Exit code 124 for timeout | Unix convention | Good |
+| dataclass-based metrics | Lighter than OpenTelemetry | Good |
+
+## Milestones
+
+| Version | Status | Summary |
+|---------|--------|---------|
+| v1.0 | SHIPPED 2026-01-22 | Autonomous execution with quality gates — 8 phases, 25 plans, 779 tests |
 
 ---
-*Last updated: 2026-01-20 after CLI over SDK decision*
+*Last updated: 2026-01-22 after v1.0 milestone completion*
