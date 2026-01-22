@@ -32,7 +32,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Multi-LLM Integration
 
-- [ ] **LLM-01**: System spawns Claude Code CLI subprocess for task routing and QA
+- [x] **LLM-01**: System spawns Claude Code CLI subprocess for task routing and QA
 - [ ] **LLM-02**: System spawns Gemini CLI subprocess for design reasoning
 - [ ] **LLM-03**: Design Agent (Gemini CLI) produces design_specs.md for UI/UX tasks
 - [ ] **LLM-04**: Coder Agent reads and follows design_specs.md when implementing
@@ -104,7 +104,7 @@ Which phases cover which requirements. Updated by create-roadmap.
 | GSD-01 | Phase 3 | Complete |
 | GSD-02 | Phase 3 | Complete |
 | GSD-03 | Phase 3 | Complete |
-| LLM-01 | Phase 4 | Pending |
+| LLM-01 | Phase 4 | Complete |
 | COORD-01 | Phase 5 | Pending |
 | COORD-05 | Phase 5 | Pending |
 | COORD-06 | Phase 5 | Pending |
@@ -126,4 +126,4 @@ Which phases cover which requirements. Updated by create-roadmap.
 
 ---
 *Requirements defined: 2026-01-20*
-*Last updated: 2026-01-22 after Phase 3 completion*
+*Last updated: 2026-01-22 after Phase 4 completion*
