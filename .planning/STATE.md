@@ -2,8 +2,8 @@
 
 **Last Updated:** 2026-01-22
 **Current Milestone:** v1
-**Current Phase:** Phase 7 - Gemini CLI & Design Agent
-**Status:** In Progress (3/? plans complete)
+**Current Phase:** Phase 8 - Docker Sandbox & Observability
+**Status:** In Progress (1/3 plans complete)
 
 ## Progress Overview
 
@@ -14,8 +14,8 @@ Phase 3: JS GSD Integration             [███████████] 3/3 
 Phase 4: Claude Code CLI Integration    [███████████] 2/2 plans complete - PHASE COMPLETE
 Phase 5: Task Routing & Orchestration   [███████████] 3/3 plans complete - PHASE COMPLETE
 Phase 6: QA Agent & Feedback Loops      [███████████] 4/4 plans complete - PHASE COMPLETE
-Phase 7: Gemini CLI & Design Agent      [████████   ] 3/? plans - In Progress
-Phase 8: Docker Sandbox & Observability [           ] Not Started
+Phase 7: Gemini CLI & Design Agent      [███████████] 3/3 plans complete - PHASE COMPLETE
+Phase 8: Docker Sandbox & Observability [████       ] 1/3 plans - In Progress
 ```
 
 ## Requirements Status
@@ -28,8 +28,8 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
 | Multi-LLM Integration | 4 | 2 | 2 |
 | Agent Coordination | 7 | 7 | 0 |
 | Safety | 2 | 0 | 2 |
-| Observability | 1 | 0 | 1 |
-| **Total** | **24** | **19** | **5** |
+| Observability | 1 | 1 | 0 |
+| **Total** | **24** | **20** | **4** |
 
 ## Accumulated Decisions
 
@@ -104,6 +104,10 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
 | Use string.Template for coder prompt | 07-03 | Safe substitution without code execution risk, consistent with prompt_template.py |
 | Task ID sanitization with / and \\ to _ | 07-03 | Filesystem safety, consistent with design_spec.py |
 | Warn on empty spec but proceed | 07-03 | Allow workflow to continue while alerting developer to potential issue |
+| Use float('inf') as default min_latency | 08-03 | First record_latency will always update min; serialize to None in to_dict |
+| Use 'agent_type:agent_id' as collector key | 08-03 | Simple unique key, human-readable for debugging |
+| Only TransientError/PermanentError count as errors | 08-03 | Aligns with retry decorator behavior; other exceptions are caller bugs |
+| Track cache tokens separately from input/output | 08-03 | Supports Claude and Gemini CLI token structures |
 
 ## Phase Details
 
@@ -235,9 +239,16 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
     - Tests: 38 passing
 
 ### Phase 8: Docker Sandbox & Observability
-- **Status:** Not Started
-- **Requirements:** SAFE-01, SAFE-02, OBS-01
-- **Plans:** None created
+- **Status:** In Progress (1/3 plans complete)
+- **Requirements:** SAFE-01, SAFE-02, OBS-01 (OBS-01 complete)
+- **Plans:**
+  - [ ] 08-01: Docker Sandbox (In Progress)
+  - [ ] 08-02: Async Sandbox Integration (Not Started)
+  - [x] 08-03: Metrics Collection Infrastructure (COMPLETE)
+    - SUMMARY: `.planning/phases/08-docker-observability/08-03-SUMMARY.md`
+    - Commits: dacfebf, eedf4ac, b954af0, 7021edb
+    - Files: metrics.py (428 lines)
+    - Tests: 32 passing
 
 ## Blockers / Concerns
 
@@ -276,23 +287,24 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
 | phases/07-gemini-design/07-01-SUMMARY.md | Plan 07-01 summary | Complete |
 | phases/07-gemini-design/07-02-SUMMARY.md | Plan 07-02 summary | Complete |
 | phases/07-gemini-design/07-03-SUMMARY.md | Plan 07-03 summary | Complete |
+| phases/08-docker-observability/08-03-SUMMARY.md | Plan 08-03 summary | Complete |
 
 ## Session Continuity
 
-**Last session:** 2026-01-22T12:29:00Z
-**Stopped at:** Completed 07-03-PLAN.md (Design Handoff)
+**Last session:** 2026-01-22T13:15:00Z
+**Stopped at:** Completed 08-03-PLAN.md (Metrics Collection Infrastructure)
 **Resume file:** None
 
 ## Next Action
 
-Phase 7 plan 3 complete. Design-to-Coder handoff pipeline is now complete:
-- GeminiCLIWrapper (07-01) provides Gemini CLI integration
-- DesignAgent + DesignSpec (07-02) generates design specifications
-- DesignHandoff (07-03) loads specs and formats Coder prompts
+Phase 8 plan 3 complete. Metrics collection infrastructure is now available:
+- MetricsCollector aggregates latency/error/token metrics per agent
+- AgentMetrics dataclass tracks per-agent metrics
+- track_operation context manager for automatic recording
 
-LLM-04 requirement satisfied: Coder Agent can now follow design_specs.md.
+OBS-01 requirement satisfied: Metrics collection ready for agent integration.
 
-Continue with remaining Phase 7 plans or proceed to Phase 8 (Docker Sandbox & Observability).
+Continue with Phase 8 plans 01 (Docker Sandbox) and 02 (Async Sandbox Integration).
 
 ---
-*State updated: 2026-01-22 after 07-03 completion*
+*State updated: 2026-01-22 after 08-03 completion*
