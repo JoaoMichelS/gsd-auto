@@ -425,6 +425,8 @@ class QAAgent:
     ) -> dict[str, Any]:
         """Analyze test failure using Claude CLI.
 
+        Records metrics via track_operation if metrics collector is configured.
+
         Args:
             test_command: The test command that was executed.
             exit_code: Exit code from test execution.
@@ -463,7 +465,17 @@ class QAAgent:
         )
 
         try:
-            response = await self._cli.execute(prompt)
+            # Use metrics tracking if configured
+            if self._metrics:
+                with track_operation(self._metrics, "qa", self._agent_id) as ctx:
+                    response = await self._cli.execute(prompt)
+                    # Record token usage from response
+                    ctx["input_tokens"] = response.usage.input_tokens
+                    ctx["output_tokens"] = response.usage.output_tokens
+                    ctx["cache_read_tokens"] = response.usage.cache_read_input_tokens
+                    ctx["cache_write_tokens"] = response.usage.cache_creation_input_tokens
+            else:
+                response = await self._cli.execute(prompt)
 
             # Extract JSON from response
             json_str = _extract_json(response.content)
