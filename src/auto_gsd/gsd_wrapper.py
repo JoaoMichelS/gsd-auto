@@ -278,6 +278,41 @@ class GSDWrapper:
         self._started = False
         self._buffer = bytearray()
 
+    def _parse_message(self, json_str: str) -> Message:
+        """Parse a JSON string into the appropriate Message subclass.
+
+        Detects the message type and uses the correct class for parsing.
+
+        Args:
+            json_str: JSON string to parse.
+
+        Returns:
+            Parsed Message instance (Message, TaskRequest, or TaskResponse).
+
+        Raises:
+            ProtocolError: If JSON is invalid or message structure is wrong.
+        """
+        import json as json_module
+
+        try:
+            data = json_module.loads(json_str)
+        except json_module.JSONDecodeError as e:
+            raise ProtocolError(
+                f"Invalid JSON: {e}",
+                details={"json": json_str[:200], "error": str(e)},
+            ) from e
+
+        # Detect message type and use appropriate class
+        msg_type = data.get("type", "")
+
+        if msg_type == "response":
+            return TaskResponse.from_dict(data)
+        elif msg_type == "request":
+            return TaskRequest.from_dict(data)
+        else:
+            # For heartbeat, error, or other base message types
+            return Message.from_dict(data)
+
     async def __aenter__(self) -> GSDWrapper:
         """Enter async context manager.
 
@@ -330,8 +365,12 @@ class GSDWrapper:
             RuntimeError: If process is not running.
             PermanentError: If write fails.
         """
-        if not self.is_running or self._process is None:
-            raise RuntimeError("Cannot send: process is not running")
+        if self._process is None:
+            raise RuntimeError("Cannot send: process not started")
+
+        # If process has already exited, handle the error
+        if not self.is_running:
+            await self._handle_process_exit()
 
         if self._process.stdin is None:
             raise RuntimeError("Cannot send: stdin is not available")
@@ -376,8 +415,12 @@ class GSDWrapper:
             ProtocolError: If message is malformed or buffer overflows.
             TransientError: If process exits during read.
         """
-        if not self.is_running or self._process is None:
-            raise RuntimeError("Cannot receive: process is not running")
+        if self._process is None:
+            raise RuntimeError("Cannot receive: process not started")
+
+        # If process has already exited, handle the error
+        if not self.is_running:
+            await self._handle_process_exit()
 
         if self._process.stdout is None:
             raise RuntimeError("Cannot receive: stdout is not available")
@@ -398,7 +441,7 @@ class GSDWrapper:
                         "Received message from GSD",
                         bytes=len(line_bytes),
                     )
-                    return Message.from_json(line)
+                    return self._parse_message(line)
                 except UnicodeDecodeError as e:
                     raise ProtocolError(
                         f"Invalid UTF-8 in message: {e}",
