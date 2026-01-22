@@ -3,7 +3,7 @@
 **Last Updated:** 2026-01-22
 **Current Milestone:** v1
 **Current Phase:** Phase 5 - Task Routing & Orchestration
-**Status:** In Progress (Plan 05-01 complete)
+**Status:** In Progress (Plans 05-01 queue, 05-02 router complete)
 
 ## Progress Overview
 
@@ -12,7 +12,7 @@ Phase 1: Foundation & Configuration     [███████████] 3/3 
 Phase 2: Core Reliability               [███████████] 3/3 plans complete - PHASE COMPLETE
 Phase 3: JS GSD Integration             [███████████] 3/3 plans complete - PHASE COMPLETE
 Phase 4: Claude Code CLI Integration    [███████████] 2/2 plans complete - PHASE COMPLETE
-Phase 5: Task Routing & Orchestration   [████       ] 1/3 plans complete - IN PROGRESS
+Phase 5: Task Routing & Orchestration   [████████   ] 2/3 plans complete - IN PROGRESS
 Phase 6: QA Agent & Feedback Loops      [           ] Not Started
 Phase 7: Gemini CLI & Design Agent      [           ] Not Started
 Phase 8: Docker Sandbox & Observability [           ] Not Started
@@ -69,6 +69,10 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
 | counter field for FIFO tie-breaking | 05-01 | Prevents TypeError on incomparable tasks, ensures FIFO within priority |
 | Span uses 8-char UUID | 05-01 | Matches correlation_id pattern from 01-02 |
 | trace_span logs span_start and span_end | 05-01 | Complete audit trail with duration_ms for COORD-07 |
+| TaskCategory uses (str, Enum) | 05-02 | JSON serialization compatibility and direct string comparison |
+| Default category is CODE | 05-02 | Safest fallback for ambiguous tasks |
+| Confidence threshold default 0.8 | 05-02 | Above auto-routes, below escalates for human review |
+| JSON extraction handles markdown code blocks | 05-02 | Robust parsing of LLM responses |
 
 ## Phase Details
 
@@ -143,7 +147,11 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
     - Commits: 8798948, 6c9486c, bc11bd5
     - Files: queue.py, tracing.py
     - Tests: 36 passing (14 queue, 22 tracing)
-  - [ ] 05-02: Task Router (NOT STARTED)
+  - [x] 05-02: Task Router (COMPLETE)
+    - SUMMARY: `.planning/phases/05-routing/05-02-SUMMARY.md`
+    - Commits: 6bacb9e, 36d07ec
+    - Files: router.py (341 lines)
+    - Tests: 40 passing
   - [ ] 05-03: Orchestrator FSM (NOT STARTED)
 
 ### Phase 6: QA Agent & Feedback Loops
@@ -189,21 +197,21 @@ Phase 8: Docker Sandbox & Observability [           ] Not Started
 | phases/04-claude-cli/04-02-SUMMARY.md | Plan 04-02 summary | Complete |
 | phases/04-claude-cli/04-VERIFICATION.md | Phase 4 verification | Complete |
 | phases/05-routing/05-01-SUMMARY.md | Plan 05-01 summary | Complete |
+| phases/05-routing/05-02-SUMMARY.md | Plan 05-02 summary | Complete |
 
 ## Session Continuity
 
-**Last session:** 2026-01-22T01:46:20Z
-**Stopped at:** Completed 05-01-PLAN.md (Queue and Tracing Infrastructure)
+**Last session:** 2026-01-22T01:46:50Z
+**Stopped at:** Completed 05-02-PLAN.md (Task Router)
 **Resume file:** None
 
 ## Next Action
 
-Plan 05-01 complete. Continue with Phase 5 remaining plans:
+Plan 05-02 complete. Continue with Phase 5 remaining plan:
 
-- 05-02: Task Router with LLM-based classification
 - 05-03: Orchestrator FSM with state machine
 
-Run `/gsd:execute-plan .planning/phases/05-routing/05-02-PLAN.md` to continue.
+Run `/gsd:execute-plan .planning/phases/05-routing/05-03-PLAN.md` to continue.
 
 ---
-*State updated: 2026-01-22 after 05-01 completion*
+*State updated: 2026-01-22 after 05-02 completion*
