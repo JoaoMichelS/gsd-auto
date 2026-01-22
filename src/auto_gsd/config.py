@@ -85,6 +85,32 @@ class Settings(BaseSettings):
         description="Path to the JS GSD installation (auto-detected if not set)",
     )
 
+    # GSD subprocess settings
+    gsd_enabled: bool = Field(
+        default=True,
+        description="Enable JS GSD subprocess for coding tasks",
+    )
+    gsd_command: list[str] = Field(
+        default=["node", "gsd.js"],
+        description="Command to spawn the JS GSD subprocess",
+    )
+    gsd_timeout_seconds: int = Field(
+        default=600,
+        description="Timeout for GSD task execution (default 10 minutes)",
+        ge=1,
+        le=3600,
+    )
+    gsd_connect_timeout: float = Field(
+        default=30.0,
+        description="Timeout for GSD subprocess startup in seconds",
+        ge=1.0,
+        le=120.0,
+    )
+    gsd_fallback_to_claude: bool = Field(
+        default=False,
+        description="Fallback to Claude CLI if GSD fails",
+    )
+
     @field_validator("log_level")
     @classmethod
     def validate_log_level(cls, v: str) -> str:

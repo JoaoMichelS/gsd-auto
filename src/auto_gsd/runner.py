@@ -26,21 +26,25 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .async_sandbox import AsyncDockerSandbox
 from .claude_cli import ClaudeCLIWrapper
 from .config import get_settings
 from .context import set_correlation_id
 from .design_agent import DesignAgent
 from .design_handoff import DesignHandoff
 from .escalation import EscalationHandler
+from .exceptions import PermanentError, TransientError
+from .exceptions import TimeoutError as GSDTimeoutError
 from .feedback import FeedbackLoopController
 from .gemini_cli import GeminiCLIWrapper
+from .gsd_wrapper import GSDWrapper
 from .logging import get_logger
 from .metrics import MetricsCollector
 from .orchestrator import Orchestrator, OrchestratorState, Task
+from .protocol import TaskRequest
 from .qa_agent import QAAgent
 from .queue import Priority, PriorityTaskQueue
 from .router import TaskCategory, TaskRouter
-from .async_sandbox import AsyncDockerSandbox
 from .state import StateManager
 from .tracing import trace_span
 from .validation import CoderOutput, ValidationGate
@@ -60,6 +64,8 @@ class AutoGSDConfig:
         claude_model: Claude model for routing/QA (haiku, sonnet, opus).
         gemini_model: Gemini model for design (gemini-2.0-flash, etc).
         dry_run: If True, don't execute agents, just log what would happen.
+        use_gsd: If True, use JS GSD subprocess for coding tasks.
+        gsd_fallback: If True, fallback to Claude CLI if GSD fails.
     """
 
     project_dir: Path = field(default_factory=Path.cwd)
@@ -69,6 +75,8 @@ class AutoGSDConfig:
     claude_model: str = "haiku"
     gemini_model: str = "gemini-2.0-flash"
     dry_run: bool = False
+    use_gsd: bool = True
+    gsd_fallback: bool = False
 
 
 class AutoGSD:
@@ -103,6 +111,7 @@ class AutoGSD:
         self._qa_agent: QAAgent | None = None
         self._orchestrator: Orchestrator | None = None
         self._sandbox: AsyncDockerSandbox | None = None
+        self._gsd_wrapper: GSDWrapper | None = None
         self._metrics = MetricsCollector()
         self._state_manager = StateManager(
             state_dir=self.config.planning_dir / "state",
@@ -161,9 +170,25 @@ class AutoGSD:
             max_retries=self.config.max_retries,
         )
 
+        # GSD Wrapper (for coding tasks)
+        if self.config.use_gsd:
+            gsd_command = self._settings.gsd_command
+            self._gsd_wrapper = GSDWrapper(
+                command=gsd_command,
+                cwd=self.config.project_dir,
+                connect_timeout=self._settings.gsd_connect_timeout,
+            )
+            await self._gsd_wrapper.start()
+            logger.info(
+                "GSD subprocess started",
+                pid=self._gsd_wrapper.pid,
+                command=" ".join(gsd_command),
+            )
+
         logger.info(
             "Auto-GSD initialized",
             use_sandbox=self.config.use_sandbox,
+            use_gsd=self.config.use_gsd,
             claude_model=self.config.claude_model,
             gemini_model=self.config.gemini_model,
         )
@@ -261,11 +286,12 @@ class AutoGSD:
             task.result = {"phase": "design", "output": "design_specs.md"}
 
         elif category == TaskCategory.CODE:
-            logger.info("[DRY RUN] Would execute: Coder Agent (Claude)")
+            agent_type = "JS GSD" if self.config.use_gsd else "Claude CLI"
+            logger.info(f"[DRY RUN] Would execute: Coder Agent (via {agent_type})")
             logger.info("[DRY RUN]   - Analyze task requirements")
             logger.info("[DRY RUN]   - Generate implementation")
             logger.info("[DRY RUN]   - Create/modify files")
-            task.result = {"phase": "coding", "output": "code changes"}
+            task.result = {"phase": "coding", "output": "code changes", "via": agent_type}
 
         elif category == TaskCategory.TEST:
             logger.info("[DRY RUN] Would execute: QA Agent (Claude)")
@@ -441,48 +467,173 @@ class AutoGSD:
         task: Task,
         context_files: list[str] | None = None,
     ) -> None:
-        """Handle coding phase.
+        """Handle coding phase using GSD subprocess or Claude CLI fallback.
 
-        Note: This is a placeholder. Full implementation would integrate
-        with JS GSD or Claude Code for actual code generation.
+        Execution flow:
+        1. If GSD is available, try _execute_via_gsd()
+        2. On error, check if fallback is enabled
+        3. If fallback enabled, try _execute_via_claude_cli()
+        4. Otherwise, propagate the error for retry/escalation
         """
-        assert self._claude_cli is not None
         assert self._orchestrator is not None
 
         logger.info("Executing coding phase", task_id=task.id)
 
         if self.config.dry_run:
-            logger.info("[DRY RUN] Would execute Coder Agent")
+            agent_type = "JS GSD" if self._gsd_wrapper else "Claude CLI"
+            logger.info(f"[DRY RUN] Would execute: Coder Agent (via {agent_type})")
             self._orchestrator.complete_work({"dry_run": True})
             return
 
+        # Build prompt with design spec if available
+        prompt = f"Implement the following task:\n\n{task.description}"
+        if task.result and isinstance(task.result, dict):
+            if "coder_prompt" in task.result:
+                prompt = task.result["coder_prompt"]
+
         try:
             with trace_span("coding_phase", task_id=task.id):
-                # Build prompt with design spec if available
-                prompt = f"Implement the following task:\n\n{task.description}"
+                # Try GSD first if available
+                if self._gsd_wrapper and self._gsd_wrapper.is_running:
+                    try:
+                        result = await self._execute_via_gsd(task, prompt, context_files)
+                        task.result = result
+                        logger.info("Coding phase complete (via GSD)", task_id=task.id)
+                        self._orchestrator.complete_work(task.result)
+                        return
+                    except (TransientError, GSDTimeoutError) as e:
+                        # Transient errors - set task.error for orchestrator retry
+                        logger.warning(
+                            "GSD transient error",
+                            error=str(e),
+                            task_id=task.id,
+                        )
+                        if self.config.gsd_fallback:
+                            logger.info("Falling back to Claude CLI", task_id=task.id)
+                        else:
+                            # Let orchestrator handle retry
+                            task.error = str(e)
+                            self._orchestrator.complete_work()
+                            return
+                    except PermanentError as e:
+                        logger.error(
+                            "GSD permanent error",
+                            error=str(e),
+                            task_id=task.id,
+                        )
+                        if self.config.gsd_fallback:
+                            logger.info("Falling back to Claude CLI", task_id=task.id)
+                        else:
+                            # Permanent error - escalate
+                            task.error = str(e)
+                            self._orchestrator.complete_work()
+                            return
 
-                if task.result and isinstance(task.result, dict):
-                    if "coder_prompt" in task.result:
-                        prompt = task.result["coder_prompt"]
-
-                # Execute via Claude
-                result = await self._claude_cli.execute(
-                    prompt=prompt,
-                    working_dir=str(self.config.project_dir),
-                )
-
-                task.result = {
-                    "output": result.content,
-                    "tokens": result.token_usage,
-                }
-
-                logger.info("Coding phase complete", task_id=task.id)
+                # Execute via Claude CLI (fallback or primary if GSD disabled)
+                result = await self._execute_via_claude_cli(task, prompt, context_files)
+                task.result = result
+                logger.info("Coding phase complete (via Claude CLI)", task_id=task.id)
                 self._orchestrator.complete_work(task.result)
 
         except Exception as e:
             logger.error("Coding phase failed", error=str(e), task_id=task.id)
             task.error = str(e)
             self._orchestrator.complete_work()
+
+    async def _execute_via_gsd(
+        self,
+        task: Task,
+        prompt: str,
+        context_files: list[str] | None = None,
+    ) -> dict:
+        """Execute coding task via JS GSD subprocess.
+
+        Args:
+            task: The task being executed.
+            prompt: The coder prompt (from design spec or task description).
+            context_files: Optional list of context files.
+
+        Returns:
+            Dictionary with execution result.
+
+        Raises:
+            TransientError: Temporary failure, should retry.
+            PermanentError: Permanent failure, should escalate.
+            GSDTimeoutError: Request timed out.
+        """
+        assert self._gsd_wrapper is not None
+
+        logger.info("Executing via GSD subprocess", task_id=task.id)
+
+        # Create TaskRequest with prompt and context
+        request = TaskRequest(
+            task_type="execute",
+            payload={
+                "prompt": prompt,
+                "task_id": task.id,
+                "task_description": task.description,
+                "context_files": context_files or [],
+                "working_dir": str(self.config.project_dir),
+            },
+        )
+
+        # Send request and wait for response
+        timeout = float(self._settings.gsd_timeout_seconds)
+        response = await self._gsd_wrapper.send_request(request, timeout=timeout)
+
+        # Handle response
+        if response.success:
+            return {
+                "output": response.result.get("output", ""),
+                "files_changed": response.result.get("files_changed", []),
+                "via": "gsd",
+            }
+        else:
+            # Check if error is retryable
+            error_details = response.error_details or {}
+            is_retryable = error_details.get("retryable", False)
+
+            if is_retryable:
+                raise TransientError(
+                    response.error or "GSD execution failed (retryable)",
+                    details=error_details,
+                )
+            else:
+                raise PermanentError(
+                    response.error or "GSD execution failed",
+                    details=error_details,
+                )
+
+    async def _execute_via_claude_cli(
+        self,
+        task: Task,
+        prompt: str,
+        context_files: list[str] | None = None,
+    ) -> dict:
+        """Execute coding task via Claude CLI (fallback).
+
+        Args:
+            task: The task being executed.
+            prompt: The coder prompt.
+            context_files: Optional list of context files.
+
+        Returns:
+            Dictionary with execution result.
+        """
+        assert self._claude_cli is not None
+
+        logger.info("Executing via Claude CLI", task_id=task.id)
+
+        result = await self._claude_cli.execute(
+            prompt=prompt,
+            working_dir=str(self.config.project_dir),
+        )
+
+        return {
+            "output": result.content,
+            "tokens": result.token_usage,
+            "via": "claude_cli",
+        }
 
     async def _handle_testing(
         self,
@@ -588,7 +739,11 @@ class AutoGSD:
         return self._metrics.get_summary()
 
     async def cleanup(self) -> None:
-        """Clean up resources (sandbox, etc)."""
+        """Clean up resources (GSD subprocess, sandbox, etc)."""
+        if self._gsd_wrapper:
+            await self._gsd_wrapper.stop()
+            logger.info("GSD subprocess stopped")
+
         if self._sandbox:
             await self._sandbox.cleanup()
             logger.info("Sandbox cleaned up")
