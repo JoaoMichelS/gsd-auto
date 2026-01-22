@@ -120,11 +120,11 @@ class PromptLibrary:
             raise KeyError(f"Template not found: {name}")
         return self._templates[name]
 
-    def render(self, name: str, **variables: str) -> str:
+    def render(self, template_name: str, **variables: str) -> str:
         """Render a template by name.
 
         Args:
-            name: Name of the template to render.
+            template_name: Name of the template to render.
             **variables: Variables to substitute in the template.
 
         Returns:
@@ -134,7 +134,7 @@ class PromptLibrary:
             KeyError: If template not found.
             ValueError: If required variables are missing.
         """
-        return self.get(name).render(**variables)
+        return self.get(template_name).render(**variables)
 
     def list_templates(self) -> list[str]:
         """List all template names.
