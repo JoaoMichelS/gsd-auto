@@ -45,12 +45,12 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Safety
 
-- [ ] **SAFE-01**: All test execution runs in Docker containers, never on host
-- [ ] **SAFE-02**: Containers have memory, CPU, and execution time limits
+- [x] **SAFE-01**: All test execution runs in Docker containers, never on host
+- [x] **SAFE-02**: Containers have memory, CPU, and execution time limits
 
 ### Observability
 
-- [ ] **OBS-01**: System tracks and logs latency, error rates, and token usage per agent
+- [x] **OBS-01**: System tracks and logs latency, error rates, and token usage per agent
 
 ## v2 Requirements
 
@@ -115,15 +115,15 @@ Which phases cover which requirements. Updated by create-roadmap.
 | LLM-02 | Phase 7 | Complete |
 | LLM-03 | Phase 7 | Complete |
 | LLM-04 | Phase 7 | Complete |
-| SAFE-01 | Phase 8 | Pending |
-| SAFE-02 | Phase 8 | Pending |
-| OBS-01 | Phase 8 | Pending |
+| SAFE-01 | Phase 8 | Complete |
+| SAFE-02 | Phase 8 | Complete |
+| OBS-01 | Phase 8 | Complete |
 
 **Coverage:**
 - v1 requirements: 24 total
 - Mapped to phases: 24 (100%)
-- Unmapped: 0
+- Complete: 24 (100%)
 
 ---
 *Requirements defined: 2026-01-20*
-*Last updated: 2026-01-22 after Phase 7 completion*
+*Last updated: 2026-01-22 after Phase 8 completion*
