@@ -287,3 +287,58 @@ class EscalationRequired(PermanentError):
             f"reason={self.reason!r}, attempts={self.attempts!r}, "
             f"context={self.context!r}, details={self.details!r})"
         )
+
+
+class HandoffValidationError(AutoGSDError):
+    """Validation failed at an agent handoff boundary.
+
+    Raised when data passed between agents fails schema validation.
+    This is a permanent error - the caller must fix the data format.
+
+    Used by COORD-03 validation gates to ensure clean agent handoffs.
+
+    Attributes:
+        gate: Name of the validation gate that failed.
+        schema: Name of the Pydantic schema that was violated.
+        errors: List of validation errors from Pydantic.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        gate: str,
+        schema: str,
+        errors: list[dict],
+        details: dict | None = None,
+    ) -> None:
+        """Initialize HandoffValidationError.
+
+        Args:
+            message: Human-readable error description.
+            gate: Name of the validation gate that failed.
+            schema: Name of the Pydantic schema that was violated.
+            errors: List of validation errors from Pydantic.
+            details: Optional dictionary with additional context.
+        """
+        super().__init__(message, details=details)
+        self.gate = gate
+        self.schema = schema
+        self.errors = errors
+
+    def __str__(self) -> str:
+        """Return formatted error message with validation details."""
+        error_summary = "; ".join(
+            f"{e.get('loc', ['unknown'])}: {e.get('msg', 'unknown error')}"
+            for e in self.errors[:3]  # Limit to first 3 errors
+        )
+        more = f" (+{len(self.errors) - 3} more)" if len(self.errors) > 3 else ""
+        return f"Validation failed at gate '{self.gate}' ({self.schema}): {error_summary}{more}"
+
+    def __repr__(self) -> str:
+        """Return detailed representation for debugging."""
+        return (
+            f"{self.__class__.__name__}({self.message!r}, "
+            f"gate={self.gate!r}, schema={self.schema!r}, "
+            f"errors={self.errors!r}, details={self.details!r})"
+        )
