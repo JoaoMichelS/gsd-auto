@@ -15,10 +15,10 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Reliability
 
-- [ ] **RELY-01**: Failed LLM API calls retry with exponential backoff and jitter
-- [ ] **RELY-02**: System classifies errors as transient (retry) or permanent (fail fast)
-- [ ] **RELY-03**: Agent state persists to files and survives process restarts
-- [ ] **RELY-04**: System checkpoints at key state transitions and can rollback on failure
+- [x] **RELY-01**: Failed LLM API calls retry with exponential backoff and jitter
+- [x] **RELY-02**: System classifies errors as transient (retry) or permanent (fail fast)
+- [x] **RELY-03**: Agent state persists to files and survives process restarts
+- [x] **RELY-04**: System checkpoints at key state transitions and can rollback on failure
 
 ### Agent Coordination
 
@@ -39,9 +39,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### JS GSD Integration
 
-- [ ] **GSD-01**: Python orchestrator communicates with Node.js GSD via subprocess
-- [ ] **GSD-02**: Commands pass as JSON messages over stdin/stdout with newline delimiter
-- [ ] **GSD-03**: Orchestrator can execute GSD tasks and capture success/failure results
+- [x] **GSD-01**: Python orchestrator communicates with Node.js GSD via subprocess
+- [x] **GSD-02**: Commands pass as JSON messages over stdin/stdout with newline delimiter
+- [x] **GSD-03**: Orchestrator can execute GSD tasks and capture success/failure results
 
 ### Safety
 
@@ -97,13 +97,13 @@ Which phases cover which requirements. Updated by create-roadmap.
 | FOUND-01 | Phase 1 | Complete |
 | FOUND-02 | Phase 1 | Complete |
 | FOUND-03 | Phase 1 | Complete |
-| RELY-01 | Phase 2 | Pending |
-| RELY-02 | Phase 2 | Pending |
-| RELY-03 | Phase 2 | Pending |
-| RELY-04 | Phase 2 | Pending |
-| GSD-01 | Phase 3 | Pending |
-| GSD-02 | Phase 3 | Pending |
-| GSD-03 | Phase 3 | Pending |
+| RELY-01 | Phase 2 | Complete |
+| RELY-02 | Phase 2 | Complete |
+| RELY-03 | Phase 2 | Complete |
+| RELY-04 | Phase 2 | Complete |
+| GSD-01 | Phase 3 | Complete |
+| GSD-02 | Phase 3 | Complete |
+| GSD-03 | Phase 3 | Complete |
 | LLM-01 | Phase 4 | Pending |
 | COORD-01 | Phase 5 | Pending |
 | COORD-05 | Phase 5 | Pending |
@@ -126,4 +126,4 @@ Which phases cover which requirements. Updated by create-roadmap.
 
 ---
 *Requirements defined: 2026-01-20*
-*Last updated: 2026-01-20 after initial definition*
+*Last updated: 2026-01-22 after Phase 3 completion*
