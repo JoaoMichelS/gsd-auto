@@ -355,3 +355,74 @@ class MetricsCollector:
         Clears all agent metrics from the collector.
         """
         self._agents.clear()
+
+
+@contextmanager
+def track_operation(
+    collector: MetricsCollector,
+    agent_type: str,
+    agent_id: str,
+) -> Generator[dict[str, Any], None, None]:
+    """Context manager for tracking operation metrics.
+
+    Automatically tracks latency, handles errors, and records to collector.
+    Yields a context dict for caller to populate token counts.
+
+    On TransientError: marks error=True, is_transient=True
+    On PermanentError: marks error=True, is_transient=False
+    Always records to collector in finally block.
+
+    Args:
+        collector: MetricsCollector to record operation to.
+        agent_type: Type of agent (router, coder, qa, design).
+        agent_id: Unique identifier for this agent instance.
+
+    Yields:
+        Dictionary for caller to populate with token counts:
+        - input_tokens: Input tokens used
+        - output_tokens: Output tokens generated
+        - cache_read_tokens: Tokens read from cache
+        - cache_write_tokens: Tokens written to cache
+
+    Example:
+        with track_operation(collector, "qa", "qa-123") as ctx:
+            response = await cli.execute(prompt)
+            ctx["input_tokens"] = response.usage.input_tokens
+            ctx["output_tokens"] = response.usage.output_tokens
+    """
+    ctx: dict[str, Any] = {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "error": False,
+        "is_transient": False,
+    }
+
+    start = datetime.now(timezone.utc)
+
+    try:
+        yield ctx
+    except TransientError:
+        ctx["error"] = True
+        ctx["is_transient"] = True
+        raise
+    except PermanentError:
+        ctx["error"] = True
+        ctx["is_transient"] = False
+        raise
+    finally:
+        end = datetime.now(timezone.utc)
+        latency_ms = (end - start).total_seconds() * 1000
+
+        collector.record_operation(
+            agent_type=agent_type,
+            agent_id=agent_id,
+            latency_ms=latency_ms,
+            input_tokens=ctx["input_tokens"],
+            output_tokens=ctx["output_tokens"],
+            cache_read_tokens=ctx["cache_read_tokens"],
+            cache_write_tokens=ctx["cache_write_tokens"],
+            error=ctx["error"],
+            is_transient=ctx["is_transient"],
+        )
