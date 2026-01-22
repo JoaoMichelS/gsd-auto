@@ -191,3 +191,167 @@ class AgentMetrics:
                 "last_operation": self.last_operation,
             },
         }
+
+
+class MetricsCollector:
+    """Collects and aggregates metrics across all agent instances.
+
+    Central collection point for metrics from router, coder, qa, and design agents.
+    Supports export to JSON file for persistence and analysis.
+
+    Usage:
+        collector = MetricsCollector()
+
+        # Record metrics during operation
+        collector.record_operation(
+            agent_type="qa",
+            agent_id="qa-123",
+            latency_ms=1500.5,
+            input_tokens=1000,
+            output_tokens=500,
+        )
+
+        # Get summary
+        summary = collector.get_summary()
+
+        # Export to file
+        collector.export_to_file(Path(".planning/metrics.json"))
+
+    Attributes:
+        _agents: Internal dictionary mapping "agent_type:agent_id" to AgentMetrics.
+    """
+
+    def __init__(self) -> None:
+        """Initialize empty metrics collector."""
+        self._agents: dict[str, AgentMetrics] = {}
+
+    def _get_or_create(self, agent_type: str, agent_id: str) -> AgentMetrics:
+        """Get or create metrics instance for an agent.
+
+        Args:
+            agent_type: Type of agent (router, coder, qa, design).
+            agent_id: Unique identifier for this agent instance.
+
+        Returns:
+            AgentMetrics instance for the specified agent.
+        """
+        key = f"{agent_type}:{agent_id}"
+        if key not in self._agents:
+            self._agents[key] = AgentMetrics(agent_type=agent_type, agent_id=agent_id)
+        return self._agents[key]
+
+    def record_operation(
+        self,
+        agent_type: str,
+        agent_id: str,
+        latency_ms: float,
+        input_tokens: int = 0,
+        output_tokens: int = 0,
+        cache_read_tokens: int = 0,
+        cache_write_tokens: int = 0,
+        error: bool = False,
+        is_transient: bool = False,
+    ) -> None:
+        """Record a completed operation.
+
+        Updates metrics for the specified agent with operation results.
+        Logs structured JSON for queryability.
+
+        Args:
+            agent_type: Type of agent (router, coder, qa, design).
+            agent_id: Unique identifier for this agent instance.
+            latency_ms: Operation latency in milliseconds.
+            input_tokens: Input tokens used.
+            output_tokens: Output tokens generated.
+            cache_read_tokens: Tokens read from cache.
+            cache_write_tokens: Tokens written to cache.
+            error: Whether the operation resulted in an error.
+            is_transient: If error=True, whether the error is transient.
+        """
+        metrics = self._get_or_create(agent_type, agent_id)
+        metrics.record_latency(latency_ms)
+        metrics.record_tokens(input_tokens, output_tokens, cache_read_tokens, cache_write_tokens)
+
+        if error:
+            metrics.record_error(is_transient)
+
+        # Log as structured JSON for queryability
+        logger.info(
+            "agent_operation",
+            agent_type=agent_type,
+            agent_id=agent_id,
+            latency_ms=latency_ms,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+            error=error,
+        )
+
+    def get_agent_metrics(self, agent_type: str, agent_id: str) -> AgentMetrics | None:
+        """Get metrics for a specific agent.
+
+        Args:
+            agent_type: Type of agent.
+            agent_id: Agent identifier.
+
+        Returns:
+            AgentMetrics if found, None otherwise.
+        """
+        key = f"{agent_type}:{agent_id}"
+        return self._agents.get(key)
+
+    def get_summary(self) -> dict[str, Any]:
+        """Get aggregated summary of all metrics.
+
+        Groups metrics by agent_type and calculates totals.
+
+        Returns:
+            Dictionary with timestamp and by_agent_type breakdown.
+        """
+        by_type: dict[str, dict[str, Any]] = {}
+
+        for metrics in self._agents.values():
+            if metrics.agent_type not in by_type:
+                by_type[metrics.agent_type] = {
+                    "total_operations": 0,
+                    "total_latency_ms": 0.0,
+                    "total_errors": 0,
+                    "total_tokens": 0,
+                    "agents": [],
+                }
+
+            summary = by_type[metrics.agent_type]
+            summary["total_operations"] += metrics.operation_count
+            summary["total_latency_ms"] += metrics.total_latency_ms
+            summary["total_errors"] += metrics.total_errors
+            summary["total_tokens"] += metrics.total_tokens
+            summary["agents"].append(metrics.to_dict())
+
+        return {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "by_agent_type": by_type,
+        }
+
+    def export_to_file(self, path: Path) -> None:
+        """Export metrics summary to JSON file.
+
+        Creates parent directories if needed.
+
+        Args:
+            path: Path to output JSON file.
+        """
+        summary = self.get_summary()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(summary, indent=2, default=str))
+
+        logger.info(
+            "metrics_exported",
+            path=str(path),
+            agent_count=len(self._agents),
+        )
+
+    def clear(self) -> None:
+        """Reset all metrics.
+
+        Clears all agent metrics from the collector.
+        """
+        self._agents.clear()
