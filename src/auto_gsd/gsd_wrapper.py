@@ -1,4 +1,4 @@
-"""GSD subprocess wrapper with lifecycle management.
+"""GSD subprocess wrapper with lifecycle management and NDJSON communication.
 
 Provides an async context manager for spawning and managing the JS GSD subprocess.
 Uses anyio for async subprocess operations with proper timeout and cleanup handling.
@@ -8,9 +8,7 @@ This wrapper handles:
 - Graceful shutdown (SIGTERM -> wait -> SIGKILL)
 - Process state tracking
 - Buffer management for NDJSON communication
-
-The send/receive methods are implemented in Plan 02 (transport layer).
-This module focuses on process lifecycle management only.
+- NDJSON message send/receive with protocol types
 
 Pattern based on Claude Code SDK SubprocessCLITransport.
 """
@@ -23,15 +21,21 @@ from typing import Any
 import anyio
 from anyio.abc import Process
 
-from .exceptions import PermanentError
+from .error_classifier import classify_error
+from .exceptions import PermanentError, TransientError
 from .exceptions import TimeoutError as GSDTimeoutError
 from .logging import get_logger
+from .protocol import Message, ProtocolError, TaskRequest, TaskResponse
 
 logger = get_logger(__name__)
 
 # Default timeouts
 _CONNECT_TIMEOUT = 10.0  # 10 seconds to start process
 _DISCONNECT_TIMEOUT = 5.0  # 5 seconds for graceful shutdown
+_DEFAULT_REQUEST_TIMEOUT = 30.0  # 30 seconds for request/response
+
+# Buffer limits
+_MAX_BUFFER_SIZE = 1024 * 1024  # 1MB buffer limit
 
 
 class GSDWrapper:
@@ -310,3 +314,221 @@ class GSDWrapper:
         """Return string representation."""
         status = "running" if self.is_running else "stopped"
         return f"GSDWrapper(command={self._command!r}, pid={self.pid}, status={status})"
+
+    # ==================== NDJSON Communication Methods ====================
+
+    async def send(self, message: Message) -> None:
+        """Send a message to the subprocess via NDJSON.
+
+        Serializes the message to JSON, appends a newline for NDJSON framing,
+        and writes to the subprocess stdin.
+
+        Args:
+            message: Message to send.
+
+        Raises:
+            RuntimeError: If process is not running.
+            PermanentError: If write fails.
+        """
+        if not self.is_running or self._process is None:
+            raise RuntimeError("Cannot send: process is not running")
+
+        if self._process.stdin is None:
+            raise RuntimeError("Cannot send: stdin is not available")
+
+        try:
+            # Serialize message to NDJSON (JSON + newline)
+            json_line = message.to_json() + "\n"
+            data = json_line.encode("utf-8")
+
+            logger.debug(
+                "Sending message to GSD",
+                message_type=message.type.value,
+                message_id=message.id,
+                bytes=len(data),
+            )
+
+            # Write to stdin and flush
+            await self._process.stdin.send(data)
+
+        except Exception as e:
+            logger.error(
+                "Failed to send message",
+                error=str(e),
+                message_id=message.id,
+            )
+            raise PermanentError(
+                f"Failed to send message: {e}",
+                details={"message_id": message.id},
+            ) from e
+
+    async def receive(self) -> Message:
+        """Receive a message from the subprocess via NDJSON.
+
+        Reads from stdout, buffers until a complete line is found,
+        then parses the JSON message.
+
+        Returns:
+            Parsed Message instance.
+
+        Raises:
+            RuntimeError: If process is not running.
+            ProtocolError: If message is malformed or buffer overflows.
+            TransientError: If process exits during read.
+        """
+        if not self.is_running or self._process is None:
+            raise RuntimeError("Cannot receive: process is not running")
+
+        if self._process.stdout is None:
+            raise RuntimeError("Cannot receive: stdout is not available")
+
+        # Accumulate-and-try pattern: keep reading until newline found
+        while True:
+            # Check for complete line in buffer
+            newline_pos = self._buffer.find(b"\n")
+            if newline_pos != -1:
+                # Extract complete line (excluding newline)
+                line_bytes = bytes(self._buffer[:newline_pos])
+                # Remove line + newline from buffer
+                del self._buffer[: newline_pos + 1]
+
+                try:
+                    line = line_bytes.decode("utf-8")
+                    logger.debug(
+                        "Received message from GSD",
+                        bytes=len(line_bytes),
+                    )
+                    return Message.from_json(line)
+                except UnicodeDecodeError as e:
+                    raise ProtocolError(
+                        f"Invalid UTF-8 in message: {e}",
+                        details={"bytes": len(line_bytes)},
+                    ) from e
+
+            # Check buffer limit before reading more
+            if len(self._buffer) >= _MAX_BUFFER_SIZE:
+                raise ProtocolError(
+                    f"Buffer overflow: exceeded {_MAX_BUFFER_SIZE} bytes without newline",
+                    details={"buffer_size": len(self._buffer)},
+                )
+
+            # Read more data from stdout
+            try:
+                chunk = await self._process.stdout.receive(4096)
+                if not chunk:
+                    # EOF - process closed stdout
+                    await self._handle_process_exit()
+            except anyio.ClosedResourceError:
+                await self._handle_process_exit()
+            else:
+                self._buffer.extend(chunk)
+
+    async def _handle_process_exit(self) -> None:
+        """Handle unexpected process exit during communication.
+
+        Reads stderr and classifies the error.
+
+        Raises:
+            TransientError or PermanentError based on stderr classification.
+        """
+        # Read stderr for error message
+        stderr_output = ""
+        if self._process is not None and self._process.stderr is not None:
+            try:
+                stderr_bytes = await self._process.stderr.receive(4096)
+                stderr_output = stderr_bytes.decode("utf-8", errors="replace")
+            except (anyio.ClosedResourceError, Exception):
+                pass
+
+        # Get exit code
+        exit_code = self.returncode
+        cmd_str = " ".join(self._command)
+
+        logger.error(
+            "GSD process exited unexpectedly",
+            exit_code=exit_code,
+            stderr=stderr_output[:200] if stderr_output else None,
+        )
+
+        # Classify error based on stderr
+        if stderr_output:
+            error = classify_error(stderr_output, exit_code=exit_code, command=cmd_str)
+            raise error
+
+        # Default to transient error if no stderr
+        raise TransientError(
+            f"GSD process exited unexpectedly with code {exit_code}",
+            details={"exit_code": exit_code, "command": cmd_str},
+        )
+
+    async def send_request(
+        self,
+        request: TaskRequest,
+        timeout: float = _DEFAULT_REQUEST_TIMEOUT,
+    ) -> TaskResponse:
+        """Send a request and wait for response with timeout.
+
+        Sends the request, waits for response with configurable timeout,
+        and returns the parsed TaskResponse.
+
+        Args:
+            request: TaskRequest to send.
+            timeout: Maximum time to wait for response (seconds).
+
+        Returns:
+            TaskResponse from the subprocess.
+
+        Raises:
+            GSDTimeoutError: If response not received within timeout.
+            ProtocolError: If response is malformed.
+            TransientError: If process exits or other transient issue.
+            PermanentError: If permanent error detected.
+        """
+        logger.info(
+            "Sending request to GSD",
+            task_type=request.task_type,
+            request_id=request.id,
+            timeout=timeout,
+        )
+
+        try:
+            with anyio.fail_after(timeout):
+                # Send the request
+                await self.send(request)
+
+                # Wait for response
+                response = await self.receive()
+
+                # Validate response type
+                if not isinstance(response, Message):
+                    raise ProtocolError(
+                        f"Expected Message, got {type(response).__name__}",
+                        details={"response": str(response)[:200]},
+                    )
+
+                # Convert to TaskResponse if needed
+                if isinstance(response, TaskResponse):
+                    result = response
+                else:
+                    # Try to create TaskResponse from the message data
+                    result = TaskResponse.from_dict(response.to_dict())
+
+                logger.info(
+                    "Received response from GSD",
+                    request_id=request.id,
+                    response_id=result.id,
+                    success=result.success,
+                )
+
+                return result
+
+        except TimeoutError:
+            logger.error(
+                "Request timed out",
+                request_id=request.id,
+                timeout=timeout,
+            )
+            raise GSDTimeoutError(
+                f"Request timed out after {timeout}s",
+                details={"request_id": request.id, "timeout": timeout},
+            )
