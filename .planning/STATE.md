@@ -3,7 +3,7 @@
 **Last Updated:** 2026-01-22
 **Current Milestone:** v1
 **Current Phase:** Phase 8 - Docker Sandbox & Observability
-**Status:** In Progress (1/3 plans complete)
+**Status:** In Progress (2/3 plans complete)
 
 ## Progress Overview
 
@@ -15,7 +15,7 @@ Phase 4: Claude Code CLI Integration    [███████████] 2/2 
 Phase 5: Task Routing & Orchestration   [███████████] 3/3 plans complete - PHASE COMPLETE
 Phase 6: QA Agent & Feedback Loops      [███████████] 4/4 plans complete - PHASE COMPLETE
 Phase 7: Gemini CLI & Design Agent      [███████████] 3/3 plans complete - PHASE COMPLETE
-Phase 8: Docker Sandbox & Observability [████       ] 1/3 plans - In Progress
+Phase 8: Docker Sandbox & Observability [███████    ] 2/3 plans - In Progress
 ```
 
 ## Requirements Status
@@ -108,6 +108,9 @@ Phase 8: Docker Sandbox & Observability [████       ] 1/3 plans - In Pro
 | Use 'agent_type:agent_id' as collector key | 08-03 | Simple unique key, human-readable for debugging |
 | Only TransientError/PermanentError count as errors | 08-03 | Aligns with retry decorator behavior; other exceptions are caller bugs |
 | Track cache tokens separately from input/output | 08-03 | Supports Claude and Gemini CLI token structures |
+| Use anyio.fail_after for sandbox timeout | 08-02 | Docker's wait() is HTTP timeout, not execution timeout |
+| Exit code 124 for sandbox timeout | 08-02 | Unix convention, matches qa_agent.py pattern |
+| Internal timeout buffer of +10s | 08-02 | Backup safety margin, external anyio timeout is primary |
 
 ## Phase Details
 
@@ -239,11 +242,15 @@ Phase 8: Docker Sandbox & Observability [████       ] 1/3 plans - In Pro
     - Tests: 38 passing
 
 ### Phase 8: Docker Sandbox & Observability
-- **Status:** In Progress (1/3 plans complete)
+- **Status:** In Progress (2/3 plans complete)
 - **Requirements:** SAFE-01, SAFE-02, OBS-01 (OBS-01 complete)
 - **Plans:**
   - [ ] 08-01: Docker Sandbox (In Progress)
-  - [ ] 08-02: Async Sandbox Integration (Not Started)
+  - [x] 08-02: Async Sandbox Integration (COMPLETE)
+    - SUMMARY: `.planning/phases/08-docker-observability/08-02-SUMMARY.md`
+    - Commits: 2ba12ac, d0ee2c7
+    - Files: async_sandbox.py (152 lines)
+    - Tests: 28 passing
   - [x] 08-03: Metrics Collection Infrastructure (COMPLETE)
     - SUMMARY: `.planning/phases/08-docker-observability/08-03-SUMMARY.md`
     - Commits: dacfebf, eedf4ac, b954af0, 7021edb
@@ -287,24 +294,24 @@ Phase 8: Docker Sandbox & Observability [████       ] 1/3 plans - In Pro
 | phases/07-gemini-design/07-01-SUMMARY.md | Plan 07-01 summary | Complete |
 | phases/07-gemini-design/07-02-SUMMARY.md | Plan 07-02 summary | Complete |
 | phases/07-gemini-design/07-03-SUMMARY.md | Plan 07-03 summary | Complete |
+| phases/08-docker-observability/08-02-SUMMARY.md | Plan 08-02 summary | Complete |
 | phases/08-docker-observability/08-03-SUMMARY.md | Plan 08-03 summary | Complete |
 
 ## Session Continuity
 
-**Last session:** 2026-01-22T13:15:00Z
-**Stopped at:** Completed 08-03-PLAN.md (Metrics Collection Infrastructure)
+**Last session:** 2026-01-22T13:15:08Z
+**Stopped at:** Completed 08-02-PLAN.md (Async Sandbox Integration)
 **Resume file:** None
 
 ## Next Action
 
-Phase 8 plan 3 complete. Metrics collection infrastructure is now available:
-- MetricsCollector aggregates latency/error/token metrics per agent
-- AgentMetrics dataclass tracks per-agent metrics
-- track_operation context manager for automatic recording
+Phase 8 plan 2 complete. Async sandbox wrapper is now available:
+- AsyncDockerSandbox wraps DockerSandbox with async/await support
+- Uses anyio.fail_after for reliable timeout enforcement
+- Exit code 124 on timeout (Unix convention)
+- Async context manager for automatic cleanup
 
-OBS-01 requirement satisfied: Metrics collection ready for agent integration.
-
-Continue with Phase 8 plans 01 (Docker Sandbox) and 02 (Async Sandbox Integration).
+Continue with Phase 8 plan 01 (Docker Sandbox Infrastructure) to complete SAFE-01/SAFE-02.
 
 ---
-*State updated: 2026-01-22 after 08-03 completion*
+*State updated: 2026-01-22 after 08-02 completion*
